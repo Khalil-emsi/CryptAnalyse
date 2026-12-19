@@ -1,0 +1,10 @@
+[project]
+name = "vaudenay-padding-oracle"
+version = "0.1.0"
+description = "Attaque par oracle de padding CBC (Vaudenay, EUROCRYPT 2002) — projet académique"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"
