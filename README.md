@@ -91,7 +91,7 @@ python demo/demo_cli.py --mode http --message "Message secret EMSI"
 |---|---|---|
 | 0 | Mise en place du projet | ✅ |
 | 1 | Primitives PKCS#7 + AES-CBC | ✅ |
-| 2 | Oracle de padding (local + HTTP) | ⏳ |
+| 2 | Oracle de padding (local + HTTP) | ✅ |
 | 3 | Attaque sur un bloc | ⏳ |
 | 4 | Attaque complète multi-blocs | ⏳ |
 | 5 | Démonstration & visualisation | ⏳ |
