@@ -89,6 +89,16 @@ python demo/demo_cli.py --mode http --message "Message secret EMSI"
 python demo/benchmark.py        # écrit docs/benchmark.md
 ```
 
+## Rapport & soutenance
+
+- [docs/rapport.md](docs/rapport.md) — rapport académique complet (principe,
+  architecture, résultats, contre-mesures, éthique).
+- [docs/soutenance.md](docs/soutenance.md) — plan d'exposé 10–15 min + démo.
+
+```bash
+python docs/export_pdf.py docs/rapport.md docs/soutenance.md   # -> PDF
+```
+
 Coût mesuré (oracle local) : **~120–140 appels à l'oracle par octet de
 chiffré** (attendu ~128), indépendant de la clé. Détail dans
 [docs/benchmark.md](docs/benchmark.md).
@@ -106,7 +116,7 @@ chiffré** (attendu ~128), indépendant de la clé. Détail dans
 | 4 | Attaque complète multi-blocs | ✅ |
 | 5 | Démonstration & visualisation | ✅ |
 | 6 | Tests, robustesse & benchmark | ✅ |
-| 7 | Rapport & soutenance | ⏳ |
+| 7 | Rapport & soutenance | ✅ |
 
 ---
 
