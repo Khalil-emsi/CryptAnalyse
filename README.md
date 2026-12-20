@@ -94,7 +94,7 @@ python demo/demo_cli.py --mode http --message "Message secret EMSI"
 | 2 | Oracle de padding (local + HTTP) | ✅ |
 | 3 | Attaque sur un bloc | ✅ |
 | 4 | Attaque complète multi-blocs | ✅ |
-| 5 | Démonstration & visualisation | ⏳ |
+| 5 | Démonstration & visualisation | ✅ |
 | 6 | Tests, robustesse & benchmark | ⏳ |
 | 7 | Rapport & soutenance | ⏳ |
 
