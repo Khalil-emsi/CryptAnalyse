@@ -94,175 +94,74 @@ def _title():
 
 
 SLIDES = [
+    # 1. Titre
     _title(),
 
-    # 2. Plan
-    _slide(f"""
-      <div class="kicker">DÉROULÉ</div>
-      <h1 class="t">Plan de la présentation</h1>
-      <table class="lay"><tr>
-        <td style="width:50%"><ul>
-          <li><b>Contexte</b> — chiffrer n'est pas sécuriser</li>
-          <li><b>Rappels</b> — CBC, PKCS#7, malléabilité</li>
-          <li><b>Modèle de menace</b> &amp; l'oracle</li>
-          <li><b>Le principe</b> de l'attaque</li>
-          <li><b>Exemple numérique</b> complet</li>
-        </ul></td>
-        <td style="width:50%"><ul>
-          <li><b>Algorithme</b> &amp; faux positif</li>
-          <li><b>Démonstration</b> live</li>
-          <li><b>Résultats</b> &amp; complexité</li>
-          <li><b>Impact réel</b> &amp; contre-mesures</li>
-          <li><b>Conclusion</b> &amp; éthique</li>
-        </ul></td>
-      </tr></table>
-    """),
-
-    # 3. Contexte
-    _slide(f"""
-      <div class="kicker">CONTEXTE</div>
-      <h1 class="t">Le chiffrement par blocs est partout</h1>
-      <p>AES chiffre des blocs de <b>128 bits</b>. Pour un message de taille
-      quelconque, on l'emploie dans un <b>mode d'opération</b> (CBC) et l'on
-      complète le dernier bloc par un <b>bourrage</b> (PKCS#7).</p>
-      <table class="lay" style="margin-top:12px"><tr>
-        <td style="width:50%"><div class="card"><h3>Omniprésent</h3>
-          <p>TLS, VPN/IPSEC, cookies, chiffrement de disque, bases de données…</p></div></td>
-        <td style="width:50%"><div class="card"><h3>La cible de Vaudenay</h3>
-          <p>La combinaison <b>CBC + PKCS#7</b>, au cœur de SSL/TLS pendant 15 ans.</p></div></td>
-      </tr></table>
-    """),
-
-    # 4. Confidentialité != intégrité
+    # 2. Le problème (accroche)
     _slide(f"""
       <div class="kicker">LE PROBLÈME</div>
       <h1 class="t">Chiffrer n'est pas sécuriser</h1>
-      <p>Le chiffrement assure la <b>confidentialité</b> (on ne peut pas lire).
-      Il n'assure ni l'<b>intégrité</b> (détecter une modification) ni
-      l'<b>authenticité</b> (garantir l'origine).</p>
-      <p class="big" style="font-size:24pt; margin:16px 0; color:{VERT}">
+      <p>Le chiffrement assure la <b>confidentialité</b> (on ne peut pas lire),
+      mais ni l'<b>intégrité</b> ni l'<b>authenticité</b>. Un attaquant peut
+      <b>modifier</b> un chiffré sans le comprendre et observer la réaction.</p>
+      <p class="big" style="font-size:23pt; margin:16px 0; color:{VERT}">
       « Ce padding est-il correct ? » — un seul bit, et tout s'effondre.</p>
-      <p class="muted">Serge Vaudenay, 2002. Descendants : BEAST, Lucky Thirteen, POODLE.</p>
+      <p class="muted">Serge Vaudenay, EUROCRYPT 2002. Descendants : BEAST, Lucky Thirteen, POODLE.</p>
     """),
 
-    # 5. CBC chiffrement / déchiffrement
+    # 3. Rappels CBC + PKCS#7 + malléabilité
     _slide(f"""
-      <div class="kicker">RAPPELS (1/3)</div>
-      <h1 class="t">Le mode CBC</h1>
+      <div class="kicker">RAPPELS</div>
+      <h1 class="t">CBC et padding PKCS#7</h1>
       <table class="lay"><tr>
         <td style="width:50%">
-          <p><b>Chiffrement</b> (chaînage par XOR) :</p>
-          <pre>C_0 = IV
-C_i = E_k( P_i XOR C_(i-1) )</pre>
-        </td>
-        <td style="width:50%">
-          <p><b>Déchiffrement</b> :</p>
+          <p><b>Déchiffrement CBC</b> :</p>
           <pre>P_i = D_k(C_i) XOR C_(i-1)</pre>
-          <p class="sm muted">Le bloc clair dépend du bloc chiffré précédent.</p>
+          <p class="sm"><b>PKCS#7</b> : p octets valant tous p
+          (<code>01</code> ; <code>02 02</code> ; … ; <code>10 × 16</code>).
+          Vérifié à la réception.</p>
         </td>
-      </tr></table>
-      <pre style="margin-top:6px">P1      P2      P3
- |       |       |
-IV->XOR  +->XOR  +->XOR      (chaque bloc melange le precedent)
- |       |       |
-E_k     E_k     E_k
- |       |       |
-C1 -----+ C2 ---+ C3</pre>
-    """),
-
-    # 6. PKCS7
-    _slide(f"""
-      <div class="kicker">RAPPELS (2/3)</div>
-      <h1 class="t">Le bourrage PKCS#7</h1>
-      <table class="lay"><tr>
-        <td style="width:52%">
-          <p><b>p</b> octets manquants → on ajoute <b>p</b> octets valant tous <b>p</b>.</p>
-          <table class="data" style="margin-top:8px">
-            <tr><th>Octets utiles</th><th>Bourrage</th></tr>
-            <tr><td>15</td><td><code>01</code></td></tr>
-            <tr><td>14</td><td><code>02 02</code></td></tr>
-            <tr><td>13</td><td><code>03 03 03</code></td></tr>
-            <tr><td>0 (bloc plein)</td><td><code>10 × 16</code></td></tr>
-          </table>
-        </td>
-        <td style="width:48%">
-          <div class="card"><h3>Toujours présent</h3>
-          <p>Si le message est déjà aligné, on ajoute un <b>bloc entier</b>.
-          Le retrait n'est jamais ambigu.</p></div>
-          <p class="sm muted" style="margin-top:10px">La réception <b>vérifie</b> ce
-          bourrage avant de le retirer — c'est ce test qui fuit.</p>
+        <td style="width:50%">
+          <div class="card"><h3>CBC est malléable</h3>
+          <p>Modifier un octet de C_(i-1) modifie <b>le même</b> octet du clair :</p>
+          <p style="margin-top:6px"><code>C_(i-1)[j] XOR= Δ  ⟹  P_i[j] XOR= Δ</code></p>
+          <p style="margin-top:6px">On ne <b>lit</b> pas le clair, on le <b>force</b>.</p></div>
         </td>
       </tr></table>
     """),
 
-    # 7. Malléabilité
-    _slide(f"""
-      <div class="kicker">RAPPELS (3/3)</div>
-      <h1 class="t">CBC est malléable</h1>
-      <p>Puisque <code>P_i = I_i XOR C_(i-1)</code>, modifier un octet du bloc
-      précédent modifie <b>exactement</b> le même octet du clair :</p>
-      <pre>C_(i-1)[j]  XOR= Δ     ⟹     P_i[j]  XOR= Δ</pre>
-      <p>L'attaquant ne <b>lit</b> pas le clair, mais il peut le <b>forcer</b>
-      octet par octet — donc fabriquer à volonté des bourrages valides ou non.</p>
-      <p class="muted sm">(Le bloc P_(i-1), lui, est détruit — mais l'attaque s'en moque.)</p>
-    """),
-
-    # 8. Modèle de menace
-    _slide(f"""
-      <div class="kicker">HYPOTHÈSES</div>
-      <h1 class="t">Modèle de menace</h1>
-      <table class="lay"><tr>
-        <td style="width:50%"><div class="card"><h3>L'attaquant possède</h3>
-          <p>• un chiffré intercepté (IV, C1…Cn)<br/>
-             • l'accès à l'<b>oracle</b> de padding</p></div></td>
-        <td style="width:50%"><div class="card"><h3>Il ne connaît PAS</h3>
-          <p>• la clé k<br/>• le clair<br/>• la valeur intermédiaire I</p></div></td>
-      </tr></table>
-      <p style="margin-top:12px"><b>But :</b> récupérer le clair complet. <b>Un oracle</b> =
-      toute différence observable : erreur, code HTTP, ou même <b>temps de réponse</b>.</p>
-    """),
-
-    # 9. L'oracle
+    # 4. Modèle de menace + oracle
     _slide(f"""
       <div class="kicker">LA FAILLE</div>
       <h1 class="t">L'oracle de padding</h1>
-      <p>Notre oracle détient la clé et n'expose qu'<b>un bit</b> :</p>
-      <pre>POST /oracle  {{ iv, ciphertext }}
-   -> 200   padding valide
-   -> 403   padding invalide</pre>
-      <table class="lay" style="margin-top:6px"><tr>
-        <td style="width:50%"><div class="card"><h3>Fuite minimale</h3>
-          <p>Jamais le clair, jamais la cause de l'échec.</p></div></td>
-        <td style="width:50%"><div class="card"><h3>Transport transparent</h3>
-          <p>Interface <code>query(iv, ct) → bool</code> : local ou HTTP, identique.</p></div></td>
-      </tr></table>
-    """),
-
-    # 10. Valeur intermédiaire
-    _slide(f"""
-      <div class="kicker">PRINCIPE (1/3)</div>
-      <h1 class="t">La valeur intermédiaire</h1>
-      <p>On pose <code>I = D_k(C)</code>. Elle <b>ne dépend que de C</b> et de la
-      clé — <b>pas</b> du bloc précédent. L'attaquant peut donc le falsifier :</p>
-      <pre>P' = I XOR C'          (C' choisi par l'attaquant)</pre>
-      <p>En cherchant le <code>C'[15]</code> qui rend le padding valide, il force
-      <code>P'[15] = 0x01</code>, d'où :</p>
-      <pre>I[15] = C'[15] XOR 0x01</pre>
-      <p class="muted sm">Un octet de I trouvé, sans la clé. Au pire 256 essais, 128 en moyenne.</p>
-    """),
-
-    # 11. Récupération dernier octet + schéma
-    _slide(f"""
-      <div class="kicker">PRINCIPE (2/3)</div>
-      <h1 class="t">Forcer un padding valide</h1>
       <table class="lay"><tr>
-        <td style="width:46%">
-          <p>On essaie <code>C'[15]</code> = 00, 01, … jusqu'à ce que
-          l'oracle accepte. Alors <code>P'[15] = 0x01</code>.</p>
-          <p class="sm">Puis on remonte : <code>0x02 0x02</code>,
-          <code>0x03 0x03 0x03</code>…</p>
+        <td style="width:50%"><div class="card"><h3>L'attaquant</h3>
+          <p>Possède : un chiffré (IV, C1…Cn) + l'accès à l'oracle.<br/>
+          Ignore : la clé, le clair, la valeur intermédiaire.</p></div></td>
+        <td style="width:50%"><div class="card"><h3>L'oracle (1 bit)</h3>
+          <p><code>POST /oracle → 200</code> (valide) / <code>403</code> (invalide).
+          Jamais le clair, jamais la cause.</p></div></td>
+      </tr></table>
+      <p style="margin-top:12px" class="sm"><b>Un oracle</b> = toute différence observable :
+      message d'erreur, code HTTP, ou même <b>temps de réponse</b> (oracle temporel).
+      Interface unique <code>query(iv, ct) → bool</code> : local ou HTTP, identique.</p>
+    """),
+
+    # 5. Principe de l'attaque
+    _slide(f"""
+      <div class="kicker">PRINCIPE</div>
+      <h1 class="t">Récupérer la valeur intermédiaire</h1>
+      <table class="lay"><tr>
+        <td style="width:48%">
+          <p><code>I = D_k(C)</code> ne dépend <b>que de C</b>. On falsifie C' :
+          <code>P' = I XOR C'</code>.</p>
+          <pre>cherche C'[15] tq padding valide
+=> P'[15] = 0x01
+=> I[15] = C'[15] XOR 0x01</pre>
+          <p class="sm">Octet par octet (<code>02 02</code>, <code>03 03 03</code>…),
+          puis <code>P = I XOR C_(i-1)</code>.</p>
         </td>
-        <td style="width:54%">
+        <td style="width:52%">
           <pre>  C' (falsifié)   C (cible)
   [.. .. C'15]    [   C   ]
                      | D_k
@@ -277,9 +176,9 @@ C1 -----+ C2 ---+ C3</pre>
       </tr></table>
     """),
 
-    # 12. Exemple numérique (worked, real)
+    # 6. Exemple numérique réel
     _slide(f"""
-      <div class="kicker">PRINCIPE (3/3) — EXEMPLE RÉEL</div>
+      <div class="kicker">EXEMPLE RÉEL</div>
       <h1 class="t">Un octet, pas à pas</h1>
       <pre>Message  = "ATTACK AT DAWN!!"      (chiffré, clé inconnue de l'attaque)
 IV       = 0f1e2d3c4b5a69788796a5b4c3d2e1f0
@@ -291,78 +190,11 @@ Recherche de C'[15] : une seule valeur acceptée -> C'[15] = d0
 
 ... en répétant sur 16 positions :
    P1 = I1 XOR IV = "ATTACK AT DAWN!!"   <-- retrouvé sans la clé</pre>
+      <p class="sm muted">Piège levé : un faux positif (padding <code>02 02</code>
+      accidentel) est écarté en perturbant l'octet voisin.</p>
     """),
 
-    # 13. Octet par octet (formules)
-    _slide(f"""
-      <div class="kicker">GÉNÉRALISATION</div>
-      <h1 class="t">De l'octet au message</h1>
-      <table class="lay"><tr>
-        <td style="width:50%">
-          <p>Pour la position k (padding visé <code>pad = B-k</code>) :</p>
-          <pre>pour j > k : C'[j] = I[j] XOR pad
-brute-force C'[k]
-I[k] = C'[k] XOR pad</pre>
-          <p>Puis le vrai clair : <code>P = I XOR C_(i-1)</code>.</p>
-        </td>
-        <td style="width:50%">
-          <div class="card"><h3>Du bloc au message</h3>
-          <p>On répète sur chaque bloc Ci avec C(i-1) (ou l'IV) comme chaînage,
-          puis on retire le bourrage final.</p></div>
-          <p class="sm muted" style="margin-top:8px">Blocs indépendants →
-          attaque parallélisable.</p>
-        </td>
-      </tr></table>
-    """),
-
-    # 14. Faux positif
-    _slide(f"""
-      <div class="kicker">RIGUEUR</div>
-      <h1 class="t">Le piège du faux positif</h1>
-      <p>En visant <code>0x01</code>, l'oracle peut valider un padding
-      <b>accidentellement</b> plus long (ex. <code>0x02 0x02</code>) — si
-      l'octet voisin déchiffré vaut déjà <code>0x02</code>.</p>
-      <div class="card" style="margin-top:10px"><h3>Comment on le lève</h3>
-      <p>On <b>perturbe l'octet voisin</b> <code>C'[14]</code> et on re-teste :
-      un vrai padding de longueur 1 reste valide ; un faux positif tombe.</p></div>
-      <p class="muted sm" style="margin-top:8px">Testé de façon déterministe
-      (bloc forcé avec I[14] = 0x02).</p>
-    """),
-
-    # 15. Algorithme
-    _slide(f"""
-      <div class="kicker">SYNTHÈSE</div>
-      <h1 class="t">L'algorithme</h1>
-      <pre>pour k de 15 à 0 :
-    pad = 16 - k
-    pour j > k : C'[j] = I[j] XOR pad          # forcer les octets connus
-    pour candidat de 0 à 255 :
-        C'[k] = candidat
-        si oracle(C', C) valide :
-            si k==0 ou CONFIRMER(C', k) :       # lever le faux positif
-                I[k] = candidat XOR pad ; suivant
-P = I XOR bloc_precedent                        # le vrai clair</pre>
-    """),
-
-    # 16. Architecture
-    _slide(f"""
-      <div class="kicker">IMPLÉMENTATION</div>
-      <h1 class="t">Architecture logicielle</h1>
-      <table class="lay"><tr>
-        <td style="width:34%"><div class="card"><h3>crypto/</h3>
-          <p>PKCS#7 + AES-CBC faits main</p></div></td>
-        <td style="width:33%"><div class="card"><h3>oracle/</h3>
-          <p>local + HTTP, un seul bit</p></div></td>
-        <td style="width:33%"><div class="card"><h3>attack/</h3>
-          <p>un bloc → multi-blocs</p></div></td>
-      </tr></table>
-      <p style="margin-top:12px"><b>Invariant de sécurité :</b> le module
-      <code>attack/</code> n'importe <b>jamais</b> la clé — un test inspecte le
-      code source pour le garantir.</p>
-      <p class="sm muted">81 tests pytest, tous verts. CBC maison conforme au CBC de référence.</p>
-    """),
-
-    # 17. Démo
+    # 7. Démonstration
     _slide(f"""
       <div class="kicker">DÉMONSTRATION</div>
       <h1 class="t">L'attaque en direct</h1>
@@ -377,7 +209,7 @@ P = I XOR bloc_precedent                        # le vrai clair</pre>
       l'original — <b>la clé n'a jamais quitté la victime</b>.</p>
     """),
 
-    # 18. Résultats
+    # 8. Résultats
     _slide(f"""
       <div class="kicker">RÉSULTATS</div>
       <h1 class="t">Complexité mesurée</h1>
@@ -390,6 +222,8 @@ P = I XOR bloc_precedent                        # le vrai clair</pre>
             <tr><td>48</td><td>64</td><td>7557</td><td>118</td></tr>
             <tr><td>100</td><td>112</td><td>15482</td><td>138</td></tr>
           </table>
+          <p class="sm muted" style="margin-top:8px">81 tests verts · attaque
+          sans la clé (invariant vérifié).</p>
         </td>
         <td style="width:42%; text-align:center">
           <div class="stat"><div class="n">~128</div>
@@ -400,23 +234,7 @@ P = I XOR bloc_precedent                        # le vrai clair</pre>
       </tr></table>
     """),
 
-    # 19. Impact réel (timeline)
-    _slide(f"""
-      <div class="kicker">IMPACT RÉEL</div>
-      <h1 class="t">Une lignée d'attaques</h1>
-      <table class="lay tl">
-        <tr><td class="yr">2002</td><td class="ev"><b>Vaudenay</b> — le principe, contre SSL/IPSEC/WTLS</td></tr>
-        <tr><td class="yr">2010</td><td class="ev">Attaques web pratiques (ASP.NET) — cookies, jetons</td></tr>
-        <tr><td class="yr">2011</td><td class="ev"><b>BEAST</b> — IV prévisibles en CBC (TLS 1.0)</td></tr>
-        <tr><td class="yr">2013</td><td class="ev"><b>Lucky Thirteen</b> — oracle <b>temporel</b></td></tr>
-        <tr><td class="yr">2014</td><td class="ev"><b>POODLE</b> — repli forcé vers SSL 3.0</td></tr>
-        <tr><td class="yr">2018</td><td class="ev"><b>TLS 1.3</b> supprime CBC, impose l'AEAD</td></tr>
-      </table>
-      <p class="sm muted" style="margin-top:6px">À chaque fois : AES n'est pas cassé — c'est la
-      <b>composition</b> qui cède.</p>
-    """),
-
-    # 20. Contre-mesures
+    # 9. Contre-mesures (+ impact)
     _slide(f"""
       <div class="kicker">DÉFENSE</div>
       <h1 class="t">Contre-mesures</h1>
@@ -428,33 +246,26 @@ P = I XOR bloc_precedent                        # le vrai clair</pre>
         <td style="width:33%"><div class="card"><h3>3. Temps constant</h3>
           <p>Erreurs indistinctes, sinon oracle temporel (Lucky 13).</p></div></td>
       </tr></table>
-      <p style="margin-top:12px"><b>1 et 2 suppriment la cause ; 3 colmate le canal.</b>
-      En pratique : préférer un AEAD.</p>
+      <p style="margin-top:10px" class="sm"><b>1 et 2 suppriment la cause ; 3 colmate le canal.</b>
+      Lignée réelle : BEAST (2011), Lucky Thirteen (2013), POODLE (2014) →
+      <b>TLS 1.3</b> supprime CBC et impose l'AEAD.</p>
     """),
 
-    # 21. Conclusion
+    # 10. Conclusion + questions
     _slide(f"""
       <div class="kicker">CONCLUSION</div>
       <h1 class="t">Ce qu'il faut retenir</h1>
-      <p class="big" style="font-size:25pt; margin:8px 0 16px 0">
+      <p class="big" style="font-size:24pt; margin:8px 0 14px 0">
       Chiffrer ne suffit pas : il faut <span style="color:{VERTC}">authentifier</span>,
       et dans le bon ordre.</p>
       <ul>
-        <li>Un seul bit de fuite → déchiffrement complet, sans la clé.</li>
-        <li>Coût linéaire (~128 requêtes/octet), reproductible, 81 tests verts.</li>
+        <li>Un seul bit de fuite → déchiffrement complet, sans la clé (~128 req./octet).</li>
         <li>La faille est <b>structurelle</b> (mode + protocole), pas dans AES.</li>
         <li><b>Cadre éthique</b> : tout en local, données de test, aucune cible réelle.</li>
       </ul>
-    """, cls="section-slide"),
-
-    # 22. Merci
-    _slide(f"""
-      <div style="text-align:center; margin-top:2.2cm">
-        <div class="kicker" style="color:{VERTC}">MERCI DE VOTRE ATTENTION</div>
-        <h1 class="t" style="color:#fff; font-size:34pt">Questions ?</h1>
-        <p style="color:#cadcfc; margin-top:18px">Walid BENHACHIMI &amp; Khalil AARABA</p>
-        <p style="color:#9fb3d1; font-size:12pt">EMSI · Honoris United Universities — Sujet 15</p>
-      </div>
+      <p style="margin-top:22px; color:{VERTC}; font-weight:bold; font-size:17pt">
+      Merci de votre attention — Questions ?</p>
+      <p class="sm" style="color:#9fb3d1">Walid BENHACHIMI &amp; Khalil AARABA · EMSI · Honoris United Universities</p>
     """, cls="section-slide"),
 ]
 

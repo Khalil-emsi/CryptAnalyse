@@ -6,24 +6,27 @@ Durée visée : **10–15 min** + questions. Démo live incluse.
 
 ---
 
-> Support projetable : **docs/presentation.pdf** (22 slides 16:9, généré par
-> `python docs/make_slides.py`). Le plan ci-dessous suit ce support.
+> Support projetable : **docs/presentation.pdf** (10 slides 16:9, généré par
+> `python docs/make_slides.py`). Deck resserré pour une soutenance à deux :
+> ~5 slides par intervenant. Le plan ci-dessous suit ce support.
 
-## Plan d'exposé (≈ 15 min)
+## Plan d'exposé (≈ 12 min)
 
-| Slides | Section | Durée | Message à faire passer |
-|---|---|---|---|
-| 1–2 | Titre + plan | 0.5 min | Cadrer le sujet. |
-| 3–4 | Contexte & problème | 1.5 min | Chiffrer ≠ sécuriser : un bit de fuite casse tout. |
-| 5–7 | Rappels CBC, PKCS#7, malléabilité | 2.5 min | Le déchiffrement, le padding, le levier. |
-| 8–9 | Modèle de menace & oracle | 1.5 min | Ce que sait l'attaquant ; ce qu'est un oracle. |
-| 10–11 | Principe : valeur intermédiaire | 2 min | I = D_k(C), forcer un padding valide. |
-| 12 | **Exemple numérique réel** | 1.5 min | Un octet retrouvé, vrais hex. |
-| 13–15 | Généralisation, faux positif, algo | 2 min | Octet par octet, rigueur, synthèse. |
-| 16–17 | Architecture + **démo live** | 2.5 min | Voir le clair se reconstruire sans la clé. |
-| 18 | Résultats & complexité | 1 min | ~128 appels/octet, indépendant de la clé. |
-| 19–20 | Impact réel & contre-mesures | 1.5 min | BEAST/Lucky13/POODLE ; EtM, AEAD, temps constant. |
-| 21–22 | Conclusion & éthique | 0.5 min | Authentifier, dans le bon ordre. |
+| Slide | Section | Qui | Durée | Message à faire passer |
+|---|---|---|---|---|
+| 1 | Titre | — | 0.5 min | Cadrer le sujet. |
+| 2 | Le problème | A | 1.5 min | Chiffrer ≠ sécuriser : un bit de fuite casse tout. |
+| 3 | Rappels CBC, PKCS#7, malléabilité | A | 2 min | Déchiffrement, padding, le levier. |
+| 4 | Modèle de menace & oracle | A | 1.5 min | Ce que sait l'attaquant ; ce qu'est un oracle. |
+| 5 | Principe de l'attaque | A | 2 min | I = D_k(C), forcer un padding valide. |
+| 6 | **Exemple numérique réel** | B | 1.5 min | Un octet retrouvé, vrais hex. |
+| 7 | **Démo live** | B | 2 min | Voir le clair se reconstruire sans la clé. |
+| 8 | Résultats & complexité | B | 1 min | ~128 appels/octet, indépendant de la clé. |
+| 9 | Contre-mesures & impact réel | B | 1.5 min | EtM, AEAD, temps constant ; BEAST/Lucky13/POODLE. |
+| 10 | Conclusion & questions | B | 0.5 min | Authentifier, dans le bon ordre. |
+
+> Répartition suggérée : **A** (intervenant 1) pose le problème et la théorie
+> (slides 2–5), **B** (intervenant 2) démontre et conclut (slides 6–10).
 
 ---
 
