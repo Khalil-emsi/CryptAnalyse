@@ -83,6 +83,16 @@ python demo/demo_cli.py --mode local --message "Message secret EMSI"
 python demo/demo_cli.py --mode http --message "Message secret EMSI"
 ```
 
+## Benchmark
+
+```bash
+python demo/benchmark.py        # écrit docs/benchmark.md
+```
+
+Coût mesuré (oracle local) : **~120–140 appels à l'oracle par octet de
+chiffré** (attendu ~128), indépendant de la clé. Détail dans
+[docs/benchmark.md](docs/benchmark.md).
+
 ---
 
 ## État d'avancement (sprints)
@@ -95,7 +105,7 @@ python demo/demo_cli.py --mode http --message "Message secret EMSI"
 | 3 | Attaque sur un bloc | ✅ |
 | 4 | Attaque complète multi-blocs | ✅ |
 | 5 | Démonstration & visualisation | ✅ |
-| 6 | Tests, robustesse & benchmark | ⏳ |
+| 6 | Tests, robustesse & benchmark | ✅ |
 | 7 | Rapport & soutenance | ⏳ |
 
 ---
