@@ -6,18 +6,24 @@ Durée visée : **10–15 min** + questions. Démo live incluse.
 
 ---
 
-## Plan d'exposé (≈ 12 min)
+> Support projetable : **docs/presentation.pdf** (22 slides 16:9, généré par
+> `python docs/make_slides.py`). Le plan ci-dessous suit ce support.
 
-| # | Section | Durée | Message à faire passer |
+## Plan d'exposé (≈ 15 min)
+
+| Slides | Section | Durée | Message à faire passer |
 |---|---|---|---|
-| 1 | Accroche & problème | 1 min | Chiffrer ≠ sécuriser : un seul bit de fuite casse tout. |
-| 2 | Rappels CBC + PKCS#7 | 2 min | Comment marche le déchiffrement et le padding. |
-| 3 | L'oracle de padding | 1.5 min | Qu'est-ce qui rend un service « oracle ». |
-| 4 | Principe de l'attaque | 3 min | Valeur intermédiaire, octet par octet, XOR. |
-| 5 | **Démo live** | 2.5 min | Voir le clair se reconstruire sans la clé. |
-| 6 | Résultats & complexité | 1 min | ~128 appels/octet, indépendant de la clé. |
-| 7 | Contre-mesures | 1.5 min | EtM, AEAD (GCM), temps constant. |
-| 8 | Conclusion & éthique | 0.5 min | Authentifier, dans le bon ordre. |
+| 1–2 | Titre + plan | 0.5 min | Cadrer le sujet. |
+| 3–4 | Contexte & problème | 1.5 min | Chiffrer ≠ sécuriser : un bit de fuite casse tout. |
+| 5–7 | Rappels CBC, PKCS#7, malléabilité | 2.5 min | Le déchiffrement, le padding, le levier. |
+| 8–9 | Modèle de menace & oracle | 1.5 min | Ce que sait l'attaquant ; ce qu'est un oracle. |
+| 10–11 | Principe : valeur intermédiaire | 2 min | I = D_k(C), forcer un padding valide. |
+| 12 | **Exemple numérique réel** | 1.5 min | Un octet retrouvé, vrais hex. |
+| 13–15 | Généralisation, faux positif, algo | 2 min | Octet par octet, rigueur, synthèse. |
+| 16–17 | Architecture + **démo live** | 2.5 min | Voir le clair se reconstruire sans la clé. |
+| 18 | Résultats & complexité | 1 min | ~128 appels/octet, indépendant de la clé. |
+| 19–20 | Impact réel & contre-mesures | 1.5 min | BEAST/Lucky13/POODLE ; EtM, AEAD, temps constant. |
+| 21–22 | Conclusion & éthique | 0.5 min | Authentifier, dans le bon ordre. |
 
 ---
 
