@@ -1,7 +1,8 @@
 # Oracle de padding CBC — Attaque de Vaudenay
 
 > **Sujet 15 — Projet de Cryptanalyse**
-> **Auteurs :** BENHACHIMI Walid & AARABA Khalil
+> **Réalisé par :** Walid BENHACHIMI & Khalil AARABA
+> **EMSI — École Marocaine des Sciences de l'Ingénieur · Honoris United Universities**
 
 Implémentation pédagogique de l'**attaque par oracle de padding** publiée par
 **Serge Vaudenay (EUROCRYPT 2002)** contre le mode **CBC** utilisé avec le
@@ -95,9 +96,18 @@ python demo/benchmark.py        # écrit docs/benchmark.md
   architecture, résultats, contre-mesures, éthique).
 - [docs/soutenance.md](docs/soutenance.md) — plan d'exposé 10–15 min + démo.
 
+Génération des livrables PDF (pur Python, hors-ligne) :
+
 ```bash
-python docs/export_pdf.py docs/rapport.md docs/soutenance.md   # -> PDF
+python docs/export_pdf.py docs/rapport.md docs/soutenance.md  # rapport.pdf (page
+                                                              # de garde + logos)
+python docs/make_slides.py                                    # presentation.pdf
+                                                              # (13 slides 16:9)
 ```
+
+Les logos EMSI et Honoris (page de garde du rapport, slide de titre) sont dans
+[docs/assets/](docs/assets/). Les PDF sont des artefacts régénérables (ignorés
+par Git).
 
 Coût mesuré (oracle local) : **~120–140 appels à l'oracle par octet de
 chiffré** (attendu ~128), indépendant de la clé. Détail dans

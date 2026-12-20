@@ -1,6 +1,7 @@
 # Soutenance — Attaque par oracle de padding (Vaudenay)
 
-**Sujet 15 — BENHACHIMI Walid & AARABA Khalil**
+**Sujet 15 — Réalisé par Walid BENHACHIMI & Khalil AARABA**
+**EMSI · Honoris United Universities**
 Durée visée : **10–15 min** + questions. Démo live incluse.
 
 ---

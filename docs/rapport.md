@@ -1,7 +1,8 @@
 # Attaque par oracle de padding sur CBC — l'attaque de Vaudenay
 
 **Projet de Cryptanalyse — Sujet 15**
-**Auteurs :** BENHACHIMI Walid & AARABA Khalil
+**Réalisé par :** Walid BENHACHIMI & Khalil AARABA
+**EMSI — École Marocaine des Sciences de l'Ingénieur · Honoris United Universities**
 
 ---
 
