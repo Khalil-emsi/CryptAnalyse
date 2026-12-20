@@ -59,19 +59,26 @@ class HttpOracle:
     def __init__(self, base_url: str = "http://127.0.0.1:5000"):
         import requests  # import local : dépendance uniquement pour ce mode
 
-        self._requests = requests
         self.base_url = base_url.rstrip("/")
         self.calls = 0
+        # Session HTTP persistante : réutilise la connexion TCP (keep-alive)
+        # au lieu d'ouvrir un socket par requête. L'attaque émet des milliers
+        # d'appels ; sans réutilisation, Windows épuise ses ports éphémères
+        # (TIME_WAIT). Bonus : l'attaque est aussi plus rapide.
+        self._session = requests.Session()
 
     def query(self, iv: bytes, ciphertext: bytes) -> bool:
         self.calls += 1
-        reponse = self._requests.post(
+        reponse = self._session.post(
             f"{self.base_url}/oracle",
             json={"iv": iv.hex(), "ciphertext": ciphertext.hex()},
             timeout=10,
         )
         # On se fie au code de statut : 200 = padding valide, sinon invalide.
         return reponse.status_code == 200
+
+    def close(self) -> None:
+        self._session.close()
 
     def reset_calls(self) -> None:
         self.calls = 0
