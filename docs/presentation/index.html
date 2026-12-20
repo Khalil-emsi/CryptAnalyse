@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Attaque de Vaudenay — Oracle de padding CBC</title>
+<style>
+/* ---------------------------------------------------------------- fonts */
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-700.woff2") format("woff2");font-weight:700;font-display:swap}
+
+/* --------------------------------------------------------------- tokens */
+:root{
+  --ink:#0e1726; --ink-2:#15223a; --ink-3:#1d2d49;
+  --paper:#f5f8fc; --paper-2:#ffffff;
+  --emerald:#1fb47a; --emerald-soft:#1fb47a26;
+  --coral:#ec6350; --coral-soft:#ec635022;
+  --amber:#f2b134;
+  --mist:#9db0cc; --mist-2:#6f85a6;
+  --ink-text:#0e1726; --slate:#44566f;
+  --disp:"Space Grotesk","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Code","Consolas","SFMono-Regular",ui-monospace,monospace;
+  --r-stage:30px; --r-card:18px; --r-chip:999px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--ink);color:var(--ink-text);
+  font-family:var(--body);overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------------------------------------------------------------- stage */
+.deck{position:fixed;inset:0}
+.slide{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:5.2vh 6vw;opacity:0;visibility:hidden;
+  transform:translateX(34px) scale(.992);
+  transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s linear .5s;
+}
+.slide.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .55s var(--ease),transform .65s var(--ease)}
+.slide.is-prev{transform:translateX(-34px) scale(.992)}
+.stage{width:100%;max-width:1180px}
+
+.slide.dark{background:
+  radial-gradient(1200px 680px at 82% -10%, #1b2c4a 0%, transparent 55%),
+  radial-gradient(900px 600px at -8% 112%, #11203a 0%, transparent 55%),
+  var(--ink);color:#eef3fb}
+.slide.light{background:
+  radial-gradient(1100px 620px at 100% 0%, #e7f0fb 0%, transparent 55%),
+  var(--paper)}
+.slide.dark .mut{color:var(--mist)}
+.slide.light .mut{color:var(--slate)}
+
+/* --------------------------------------------------------- type system */
+.title{font-family:var(--disp);font-weight:700;line-height:1.02;letter-spacing:-.02em;margin:0}
+.s-title{font-size:clamp(30px,4.3vw,56px)}
+.lead{font-size:clamp(17px,1.7vw,23px);line-height:1.5;max-width:30ch}
+.slide.light .lead{color:#20324a}
+.hx{font-family:var(--mono)}
+.step{font-family:var(--disp);font-weight:500;font-size:14px;color:var(--emerald);
+  display:inline-flex;align-items:center;gap:9px}
+.step::before{content:"";width:26px;height:2px;background:var(--emerald);border-radius:2px}
+
+/* entrance: one orchestrated stagger per slide */
+.slide .rise{opacity:0;transform:translateY(16px)}
+.slide.is-active .rise{animation:rise .62s var(--ease) both}
+.slide.is-active .rise:nth-child(2){animation-delay:.07s}
+.slide.is-active .rise:nth-child(3){animation-delay:.14s}
+.slide.is-active .rise:nth-child(4){animation-delay:.21s}
+.slide.is-active .rise:nth-child(5){animation-delay:.28s}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ------------------------------------------------------------ byte grid */
+.block{display:flex;gap:7px;flex-wrap:wrap}
+.cell{
+  width:52px;height:56px;border-radius:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;
+  font-family:var(--mono);font-size:15px;font-weight:600;
+  background:#ffffff0e;border:1px solid #ffffff1c;color:var(--mist);
+  transition:transform .35s var(--ease);
+}
+.slide.light .cell{background:#0e17260a;border-color:#0e172618;color:#8296ad}
+.cell .ch{font-size:10px;opacity:.6;font-weight:500}
+.cell.on{
+  color:#eafff6;background:linear-gradient(180deg,#1fb47a 0%, #159e68 100%);
+  border-color:#2fd796;box-shadow:0 8px 20px -10px #1fb47a;
+  animation:pop .4s var(--ease) both;
+}
+.slide.light .cell.on{color:#042a1c}
+@keyframes pop{0%{transform:translateY(6px) scale(.9);opacity:.2}60%{transform:translateY(-3px) scale(1.04)}100%{transform:none;opacity:1}}
+
+/* ---------------------------------------------------------------- cards */
+.grid{display:grid;gap:18px}
+.card{border-radius:var(--r-card);padding:20px 22px;background:#ffffff;border:1px solid #0e17260f;
+  box-shadow:0 20px 40px -28px #0e172640}
+.slide.dark .card{background:#ffffff0a;border:1px solid #ffffff14;box-shadow:none;color:#eef3fb}
+.card h3{font-family:var(--disp);font-weight:700;margin:0 0 7px;font-size:18px;letter-spacing:-.01em}
+.card p{margin:0;font-size:15px;line-height:1.5}
+.card.k{position:relative;overflow:hidden}
+.card.k .kn{position:absolute;right:16px;top:8px;font-family:var(--disp);font-weight:700;
+  font-size:46px;color:var(--emerald);opacity:.16;line-height:1}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:var(--r-chip);
+  padding:7px 15px;font-size:14px;font-weight:600;border:1px solid transparent}
+.chip.ok{background:var(--emerald-soft);color:#2fd796;border-color:#1fb47a40}
+.chip.no{background:var(--coral-soft);color:var(--coral);border-color:#ec635040}
+.dot{width:9px;height:9px;border-radius:50%}
+.dot.g{background:#2fd796;box-shadow:0 0 0 0 #2fd79688;animation:pulse 1.9s infinite}
+.dot.r{background:var(--coral)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #2fd79655}70%{box-shadow:0 0 0 12px #2fd79600}100%{box-shadow:0 0 0 0 #2fd79600}}
+
+/* code block */
+.code{font-family:var(--mono);font-size:14.5px;line-height:1.65;border-radius:14px;
+  padding:16px 18px;background:#0a1324;color:#cfe0f5;border:1px solid #ffffff12;overflow:auto;
+  white-space:pre-wrap;word-break:break-word}
+.slide.light .code{background:#0d1a2e;color:#d7e6f8}
+.code .g{color:#5fe0a6}.code .c{color:var(--coral)}.code .m{color:#8aa4c6}.code .y{color:var(--amber)}
+
+/* stat */
+.stat{font-family:var(--disp);font-weight:700;letter-spacing:-.03em;line-height:.9;
+  font-size:clamp(66px,9vw,128px);background:linear-gradient(180deg,#2fd796,#1fb47a);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.bar{height:12px;border-radius:999px;background:#ffffff14;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1fb47a,#2fd796);width:0}
+.slide.is-active .bar>i{animation:fill 1.1s .3s var(--ease) both}
+@keyframes fill{to{width:var(--w)}}
+
+/* xor diagram */
+.flow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;text-align:center}
+.flow .n{border-radius:14px;padding:12px 10px;font-family:var(--mono);font-size:13px;
+  background:#ffffff0c;border:1px solid #ffffff18}
+.flow .op{font-family:var(--disp);font-weight:700;font-size:22px;color:var(--emerald)}
+.arrow{color:var(--mist);font-size:13px}
+
+/* timeline */
+.tl{display:grid;gap:11px}
+.tl .row{display:grid;grid-template-columns:70px 1fr;align-items:baseline;gap:16px}
+.tl .yr{font-family:var(--disp);font-weight:700;color:var(--emerald);font-size:17px}
+.tl .ev{font-size:15px}.tl .ev b{color:inherit}
+
+/* logos */
+.brandbar{display:flex;align-items:center;gap:14px}
+.logo-chip{background:#fff;border-radius:14px;padding:9px 13px;display:flex;align-items:center;
+  box-shadow:0 14px 30px -20px #00000080}
+.logo-chip img{display:block;height:34px}
+.logo-chip.sm img{height:26px}
+
+/* -------------------------------------------------------------- chrome  */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--emerald);z-index:40;
+  transition:width .5s var(--ease);box-shadow:0 0 14px #1fb47a}
+.hud{position:fixed;right:26px;bottom:20px;z-index:40;display:flex;align-items:center;gap:14px}
+.count{font-family:var(--mono);font-size:12px;color:var(--mist);letter-spacing:.04em}
+.slide.light ~ .hud .count{color:var(--mist)}
+.dots{display:flex;gap:8px}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:#ffffff38;border:0;padding:0;cursor:pointer;
+  transition:transform .3s var(--ease),background .3s}
+.nav-dot.on{background:var(--emerald);transform:scale(1.5)}
+.hint{position:fixed;left:26px;bottom:22px;z-index:40;font-size:12px;color:#ffffff55;
+  font-family:var(--mono);transition:opacity .6s;pointer-events:none}
+.edge{position:fixed;top:0;bottom:0;width:14vw;z-index:30;cursor:pointer;border:0;background:transparent}
+.edge.l{left:0}.edge.r{right:0}
+
+.foot{position:absolute;left:6vw;bottom:3.6vh;font-size:12px;color:#ffffff40;font-family:var(--mono)}
+.slide.light .foot{color:#0e172638}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;transition-duration:.12s!important}
+}
+
+/* ---------------------------------------------------- print = QA export */
+@page{size:1280px 720px;margin:0}
+@media print{
+  html,body{overflow:visible;background:#fff}
+  .deck{position:static}
+  .slide{position:relative!important;visibility:visible!important;opacity:1!important;
+    transform:none!important;width:1280px;height:720px;break-after:page;overflow:hidden}
+  .slide .rise{opacity:1!important;transform:none!important;animation:none!important}
+  .cell.z{color:#8296ad!important;background:#0e17260a!important}
+  .bar>i{width:var(--w)!important;animation:none!important}
+  .progress,.hud,.hint,.edge{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 · HERO ------------------------------------------------------------ -->
+<section class="slide dark" data-accent>
+  <div class="stage" style="display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center">
+    <div>
+      <div class="brandbar rise" style="margin-bottom:26px">
+        <span class="logo-chip"><img src="assets/emsi.png" alt="EMSI"></span>
+        <span class="logo-chip sm"><img src="assets/honoris.jpg" alt="Honoris United Universities"></span>
+      </div>
+      <h1 class="title rise" style="font-size:clamp(34px,5vw,62px)">L'attaque par<br>oracle de padding</h1>
+      <p class="lead mut rise" style="margin:18px 0 0">Déchiffrer un message AES-CBC complet
+        <b style="color:#eef3fb">sans connaître la clé</b> — avec un seul bit de réponse.</p>
+      <div class="rise" style="margin-top:28px;display:flex;gap:10px;flex-wrap:wrap">
+        <span class="chip ok"><span class="dot g"></span>padding valide</span>
+        <span class="chip no"><span class="dot r"></span>padding invalide</span>
+      </div>
+      <p class="rise hx" style="margin-top:26px;color:var(--mist);font-size:13px">
+        Walid BENHACHIMI &nbsp;·&nbsp; Khalil AARABA &nbsp;—&nbsp; Projet de Cryptanalyse, Sujet 15</p>
+    </div>
+    <div>
+      <div class="mut hx" style="font-size:12px;margin-bottom:12px" id="heroCap">bloc cible — clair inconnu</div>
+      <div class="block" id="heroBlock" aria-label="bloc de 16 octets"></div>
+      <div class="mut" style="margin-top:16px;font-size:13.5px">
+        L'attaque reconstruit le clair <b style="color:#2fd796">octet par octet</b>,
+        de droite à gauche. Serge Vaudenay, EUROCRYPT 2002.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · LE PROBLÈME ----------------------------------------------------- -->
+<section class="slide light">
+  <div class="stage">
+    <div class="step rise">le problème</div>
+    <h2 class="title s-title rise" style="margin-top:14px;max-width:16ch">Chiffrer n'est pas sécuriser</h2>
+    <div class="grid rise" style="grid-template-columns:1.2fr 1fr;gap:28px;margin-top:26px;align-items:center">
+      <p class="lead" style="max-width:34ch">Le chiffrement protège la <b>confidentialité</b> —
+        on ne peut pas lire. Il ne garantit ni l'<b>intégrité</b> ni l'<b>authenticité</b> :
+        un attaquant peut modifier un chiffré sans le comprendre, et observer la réaction.</p>
+      <div class="card">
+        <h3>Un seul bit suffit</h3>
+        <p class="mut">La question « ce padding est-il correct ? », posée assez de fois,
+          suffit à tout déchiffrer. De cette faille descendent BEAST, Lucky&nbsp;Thirteen et POODLE.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot">02 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 3 · RAPPELS --------------------------------------------------------- -->
+<section class="slide light">
+  <div class="stage">
+    <div class="step rise">rappels</div>
+    <h2 class="title s-title rise" style="margin-top:14px">CBC &amp; padding PKCS#7</h2>
+    <div class="grid rise" style="grid-template-columns:1fr 1fr;margin-top:24px">
+      <div class="card">
+        <h3>Déchiffrement en chaîne</h3>
+        <div class="code" style="margin-top:6px">P<span class="m">ᵢ</span> = D<span class="m">k</span>(C<span class="m">ᵢ</span>) <span class="g">XOR</span> C<span class="m">ᵢ₋₁</span></div>
+        <p class="mut" style="margin-top:10px">Chaque bloc clair dépend du bloc chiffré précédent.
+          <b>PKCS#7</b> : <span class="hx">p</span> octets valant tous <span class="hx">p</span>
+          (<span class="hx">01</span> ; <span class="hx">02 02</span> ; … ; <span class="hx">10×16</span>),
+          vérifiés à la réception.</p>
+      </div>
+      <div class="card">
+        <h3>CBC est malléable</h3>
+        <div class="code" style="margin-top:6px">C<span class="m">ᵢ₋₁</span>[j] <span class="c">XOR= Δ</span>
+<span class="m">  ⟹</span>  P<span class="m">ᵢ</span>[j] <span class="c">XOR= Δ</span></div>
+        <p class="mut" style="margin-top:10px">Modifier un octet du bloc précédent modifie
+          <b>exactement</b> le même octet du clair. On ne <i>lit</i> pas le clair : on le <b>force</b>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot">03 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 4 · L'ORACLE -------------------------------------------------------- -->
+<section class="slide dark">
+  <div class="stage">
+    <div class="step rise">la faille</div>
+    <h2 class="title s-title rise" style="margin-top:14px">L'oracle de padding</h2>
+    <div class="grid rise" style="grid-template-columns:1fr 1fr;margin-top:24px;align-items:stretch">
+      <div class="card">
+        <h3>Il ne répond qu'une chose</h3>
+        <div style="display:flex;gap:10px;margin:12px 0">
+          <span class="chip ok"><span class="dot g"></span>200 · valide</span>
+          <span class="chip no"><span class="dot r"></span>403 · invalide</span>
+        </div>
+        <p class="mut">Jamais le clair, jamais la cause de l'échec. Un seul bit observable.</p>
+      </div>
+      <div class="card">
+        <h3>Ce que l'attaquant sait</h3>
+        <p class="mut" style="margin-bottom:8px"><b style="color:#eef3fb">Possède</b> &nbsp;le chiffré (IV, C₁…Cₙ) et l'accès à l'oracle.</p>
+        <p class="mut"><b style="color:#eef3fb">Ignore</b> &nbsp;la clé, le clair, la valeur intermédiaire.</p>
+      </div>
+    </div>
+    <p class="mut rise" style="margin-top:20px;font-size:14px;max-width:70ch">
+      Un oracle, c'est <b style="color:#eef3fb">toute</b> différence observable : message d'erreur,
+      code HTTP — ou même le <b style="color:var(--amber)">temps de réponse</b>. Notre attaque parle à
+      l'oracle par une interface unique <span class="hx">query(iv, ct) → bool</span>, locale ou HTTP.</p>
+  </div>
+  <div class="foot">04 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 5 · PRINCIPE -------------------------------------------------------- -->
+<section class="slide light">
+  <div class="stage">
+    <div class="step rise">le principe</div>
+    <h2 class="title s-title rise" style="margin-top:14px">Récupérer la valeur intermédiaire</h2>
+    <div class="grid rise" style="grid-template-columns:1.02fr .98fr;gap:30px;margin-top:22px;align-items:center">
+      <div>
+        <p class="lead" style="font-size:19px;max-width:38ch"><span class="hx">I = D<sub>k</sub>(C)</span>
+          ne dépend <b>que de C</b>, pas du bloc précédent. On le falsifie :
+          <span class="hx">P' = I XOR C'</span>.</p>
+        <div class="code" style="margin-top:16px">cherche C'[15] tq padding valide
+<span class="g">⟹</span> P'[15] = <span class="y">0x01</span>
+<span class="g">⟹</span> I[15] = C'[15] XOR <span class="y">0x01</span></div>
+      </div>
+      <div>
+        <div class="flow" style="margin-bottom:16px">
+          <div class="n">C' <span class="mut">(falsifié)</span></div>
+          <div class="op">⊕</div>
+          <div class="n">I = D<sub>k</sub>(C)</div>
+        </div>
+        <div style="text-align:center" class="arrow">↓</div>
+        <div class="card" style="text-align:center;margin-top:10px">
+          <div class="hx" style="font-size:15px">P' = I XOR C'</div>
+          <div style="margin-top:10px"><span class="chip ok" id="pOracle"><span class="dot g"></span>padding valide ?</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">05 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 6 · EXEMPLE RÉEL ---------------------------------------------------- -->
+<section class="slide dark">
+  <div class="stage">
+    <div class="step rise">exemple réel · exécution reproductible</div>
+    <h2 class="title s-title rise" style="margin-top:14px">Un octet, pas à pas</h2>
+    <div class="grid rise" style="grid-template-columns:1fr 1fr;gap:28px;margin-top:22px;align-items:center">
+      <div class="code" style="font-size:13.5px">Message = <span class="g">"ATTACK AT DAWN!!"</span>   <span class="m">(clé inconnue)</span>
+IV      = 0f1e2d3c…c3d2e1f0
+C1      = 1ab7c9bf…bbfe93f9  <span class="m">(bloc cible)</span>
+
+C'[15] accepté par l'oracle → <span class="y">d0</span>
+I1[15] = d0 XOR 01 = <span class="g">d1</span>
+P1[15] = d1 XOR f0 = <span class="g">21</span> = <span class="g">'!'</span></div>
+      <div>
+        <div class="mut hx" style="font-size:12px;margin-bottom:10px" id="exCap">P₁ — reconstruit octet par octet</div>
+        <div class="block" id="exBlock"></div>
+        <div class="mut" style="margin-top:14px;font-size:14px">
+          16 positions plus tard : <b style="color:#2fd796">« ATTACK AT DAWN!! »</b> — sans la clé.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">06 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 7 · DÉMO ------------------------------------------------------------ -->
+<section class="slide light">
+  <div class="stage">
+    <div class="step rise">démonstration live</div>
+    <h2 class="title s-title rise" style="margin-top:14px">L'attaque en direct</h2>
+    <div class="code rise" style="margin-top:20px;font-size:15px">$ python demo/demo_cli.py --mode local --message <span class="g">"Message secret EMSI"</span></div>
+    <div class="grid rise" style="grid-template-columns:repeat(2,1fr);margin-top:22px">
+      <div class="card"><h3>Mise en scène</h3><p class="mut">Clé et IV
+        <b>aléatoires</b>, générés à l'instant. L'attaque ne reçoit que l'oracle, l'IV et le chiffré.</p></div>
+      <div class="card"><h3>En temps réel</h3><p class="mut">Le clair se
+        <b>remplit octet par octet</b> à l'écran, avec le compteur d'appels et le temps écoulé.</p></div>
+    </div>
+    <p class="lead rise" style="margin-top:22px;font-size:18px;max-width:46ch">Clair récupéré, identique à
+      l'original — <b>et la clé n'a jamais quitté la victime.</b></p>
+  </div>
+  <div class="foot">07 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 8 · RÉSULTATS ------------------------------------------------------- -->
+<section class="slide dark">
+  <div class="stage">
+    <div class="step rise">résultats</div>
+    <h2 class="title s-title rise" style="margin-top:14px">Un coût linéaire, indépendant de la clé</h2>
+    <div class="grid rise" style="grid-template-columns:.8fr 1.2fr;gap:34px;margin-top:24px;align-items:center">
+      <div>
+        <div class="stat" id="stat">~128</div>
+        <div class="mut" style="margin-top:6px">appels à l'oracle par octet de clair</div>
+        <div class="mut hx" style="margin-top:16px;font-size:13px">81 tests verts · attaque sans la clé (invariant vérifié)</div>
+      </div>
+      <div style="display:grid;gap:13px">
+        <div><div style="display:flex;justify-content:space-between;font-size:13px" class="mut"><span>16 octets</span><span class="hx">124 / octet</span></div><div class="bar" style="--w:48%"><i></i></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px" class="mut"><span>48 octets</span><span class="hx">118 / octet</span></div><div class="bar" style="--w:46%"><i></i></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px" class="mut"><span>100 octets</span><span class="hx">138 / octet</span></div><div class="bar" style="--w:54%"><i></i></div></div>
+        <p class="mut" style="font-size:13.5px;margin:4px 0 0">Mesuré 118–138, pour une théorie de ~128.
+          Le coût croît avec la taille du chiffré, jamais avec la clé.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot">08 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 9 · CONTRE-MESURES -------------------------------------------------- -->
+<section class="slide light">
+  <div class="stage">
+    <div class="step rise">défense</div>
+    <h2 class="title s-title rise" style="margin-top:14px">Supprimer la cause, pas le symptôme</h2>
+    <div class="grid rise" style="grid-template-columns:repeat(3,1fr);margin-top:24px">
+      <div class="card k"><span class="kn">1</span><h3>Encrypt-then-MAC</h3>
+        <p class="mut">Vérifier le MAC <b>avant</b> le padding. Un chiffré falsifié est rejeté
+          avant tout déchiffrement — l'oracle disparaît.</p></div>
+      <div class="card k"><span class="kn">2</span><h3>AEAD · AES-GCM</h3>
+        <p class="mut">Intégrité par construction, plus de padding du tout. La norme depuis
+          <b>TLS&nbsp;1.3</b>.</p></div>
+      <div class="card k"><span class="kn">3</span><h3>Temps constant</h3>
+        <p class="mut">Erreurs indistinctes et vérifications à temps fixe — sinon renaît un
+          oracle <b>temporel</b> (Lucky&nbsp;13).</p></div>
+    </div>
+    <div class="tl rise" style="margin-top:22px;grid-template-columns:1fr 1fr">
+      <div class="row"><span class="yr">2011</span><span class="ev"><b>BEAST</b> — IV prévisibles en CBC</span></div>
+      <div class="row"><span class="yr">2013</span><span class="ev"><b>Lucky&nbsp;Thirteen</b> — oracle temporel</span></div>
+      <div class="row"><span class="yr">2014</span><span class="ev"><b>POODLE</b> — repli forcé vers SSL&nbsp;3.0</span></div>
+      <div class="row"><span class="yr">2018</span><span class="ev"><b>TLS&nbsp;1.3</b> supprime CBC, impose l'AEAD</span></div>
+    </div>
+  </div>
+  <div class="foot">09 — EMSI · Honoris United Universities</div>
+</section>
+
+<!-- 10 · CONCLUSION ----------------------------------------------------- -->
+<section class="slide dark">
+  <div class="stage" style="text-align:center">
+    <h2 class="title rise" style="font-size:clamp(30px,4.6vw,60px);max-width:20ch;margin:0 auto">
+      Chiffrer ne suffit pas :<br>il faut <span style="color:#2fd796">authentifier</span>.</h2>
+    <p class="lead mut rise" style="margin:22px auto 0;max-width:52ch;text-align:center">
+      Un seul bit de fuite déchiffre tout, sans la clé. La faille est <b style="color:#eef3fb">structurelle</b> —
+      dans la composition mode + protocole, jamais dans AES. La bonne réponse tient en un mot : AEAD.</p>
+    <div class="brandbar rise" style="justify-content:center;margin-top:34px">
+      <span class="logo-chip"><img src="assets/emsi.png" alt="EMSI"></span>
+      <span class="logo-chip sm"><img src="assets/honoris.jpg" alt="Honoris United Universities"></span>
+    </div>
+    <p class="rise hx" style="margin-top:20px;color:var(--mist);font-size:13px">
+      Merci de votre attention — Questions ? &nbsp;·&nbsp; Walid BENHACHIMI &amp; Khalil AARABA</p>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<button class="edge l" id="prev" aria-label="précédent"></button>
+<button class="edge r" id="next" aria-label="suivant"></button>
+<div class="hint" id="hint">← → pour naviguer</div>
+<div class="hud">
+  <span class="count" id="count">01 / 10</span>
+  <div class="dots" id="dots"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var slides=[].slice.call(document.querySelectorAll(".slide"));
+  var N=slides.length, cur=0;
+  var progress=document.getElementById("progress");
+  var count=document.getElementById("count");
+  var dotsWrap=document.getElementById("dots");
+  var hint=document.getElementById("hint");
+  var reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+  // dots
+  var dots=slides.map(function(_,i){
+    var b=document.createElement("button");
+    b.className="nav-dot";b.setAttribute("aria-label","slide "+(i+1));
+    b.addEventListener("click",function(){go(i)});
+    dotsWrap.appendChild(b);return b;
+  });
+
+  function pad(n){return (n<10?"0":"")+n}
+
+  function go(i){
+    i=Math.max(0,Math.min(N-1,i));
+    slides.forEach(function(s,k){
+      s.classList.toggle("is-active",k===i);
+      s.classList.toggle("is-prev",k<i);
+    });
+    dots.forEach(function(d,k){d.classList.toggle("on",k===i)});
+    progress.style.width=((i)/(N-1)*100)+"%";
+    count.textContent=pad(i+1)+" / "+pad(N);
+    cur=i;
+    onEnter(i);
+  }
+
+  // ---- signature animation: byte-grid recovery -----------------------
+  var P1=[0x41,0x54,0x54,0x41,0x43,0x4b,0x20,0x41,0x54,0x20,0x44,0x41,0x57,0x4e,0x21,0x21];
+  function hex(b){return (b<16?"0":"")+b.toString(16)}
+  function printable(b){return (b>=32&&b<127)?String.fromCharCode(b):"·"}
+
+  function buildBlock(el){
+    el.innerHTML="";
+    var cells=[];
+    for(var i=0;i<16;i++){
+      var c=document.createElement("div");
+      c.className="cell z";
+      c.innerHTML='<span class="hv">··</span><span class="ch">?</span>';
+      el.appendChild(c);cells.push(c);
+    }
+    el._cells=cells;
+    return cells;
+  }
+  function recover(el,bytes,cap,capText){
+    var cells=el._cells||buildBlock(el);
+    // reset
+    cells.forEach(function(c){c.className="cell z";c.querySelector(".hv").textContent="··";c.querySelector(".ch").textContent="?"});
+    var order=[];for(var i=15;i>=0;i--)order.push(i); // droite -> gauche
+    var step=0;
+    if(reduce){
+      order.forEach(function(idx){fill(idx)});
+      if(cap)cap.textContent=capText;return;
+    }
+    (function tick(){
+      if(step>=order.length){if(cap)cap.textContent=capText;return}
+      fill(order[step]);step++;
+      setTimeout(tick,150);
+    })();
+    function fill(idx){
+      var c=cells[idx];
+      c.className="cell on";
+      c.querySelector(".hv").textContent=hex(bytes[idx]);
+      c.querySelector(".ch").textContent=printable(bytes[idx]);
+    }
+  }
+
+  var heroBlock=document.getElementById("heroBlock");
+  var exBlock=document.getElementById("exBlock");
+  buildBlock(heroBlock);buildBlock(exBlock);
+
+  // counter animation for stat
+  function countUp(el,to){
+    if(reduce){el.textContent="~"+to;return}
+    var t0=null,dur=900;
+    function fr(ts){
+      if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/dur);
+      var v=Math.round((1-Math.pow(1-p,3))*to);
+      el.textContent="~"+v;
+      if(p<1)requestAnimationFrame(fr);
+    }
+    requestAnimationFrame(fr);
+  }
+
+  var played={};
+  function onEnter(i){
+    var s=slides[i];
+    if(i===0){ setTimeout(function(){recover(heroBlock,P1,document.getElementById("heroCap"),"clair reconstruit — sans la clé")},520); }
+    if(i===5){ setTimeout(function(){recover(exBlock,P1,document.getElementById("exCap"),"P₁ = « ATTACK AT DAWN!! »")},400); }
+    if(i===7 && !played[7]){ played[7]=true; countUp(document.getElementById("stat"),128); }
+  }
+
+  // nav
+  document.getElementById("next").addEventListener("click",function(){go(cur+1)});
+  document.getElementById("prev").addEventListener("click",function(){go(cur-1)});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="ArrowRight"||e.key==="PageDown"||e.key===" "){e.preventDefault();go(cur+1)}
+    else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();go(cur-1)}
+    else if(e.key==="Home"){go(0)} else if(e.key==="End"){go(N-1)}
+    else if(e.key==="f"||e.key==="F"){var d=document.documentElement;
+      if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen();
+      else if(document.exitFullscreen)document.exitFullscreen();}
+  });
+  // touch swipe
+  var sx=0;
+  document.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true});
+  document.addEventListener("touchend",function(e){
+    var dx=e.changedTouches[0].clientX-sx;
+    if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));
+  },{passive:true});
+
+  setTimeout(function(){hint.style.opacity="0"},4200);
+  go(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,913 @@
+% !TEX program = pdflatex
+% ---------------------------------------------------------------------------
+%  Attaque par oracle de padding sur CBC — l'attaque de Vaudenay
+%  Projet de Cryptanalyse — Sujet 15
+%  Walid BENHACHIMI & Khalil AARABA — EMSI / Honoris United Universities
+%
+%  Compilation :
+%    - En ligne : Overleaf (compilateur pdfLaTeX). Deposer ce fichier avec
+%      le dossier  assets/  (emsi.png, honoris.jpg) a cote.
+%    - En local : MiKTeX / TeX Live  ->  pdflatex rapport.tex  (x2 pour la
+%      table des matieres et les hyperliens).
+%  Aucune extension exotique n'est requise : article + packages standard.
+% ---------------------------------------------------------------------------
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{helvet}            % sans-serif pour les titres (contraste propre)
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+% ----------------------------- Palette -------------------------------------
+\definecolor{inkblue}{HTML}{0E1726}   % encre, base
+\definecolor{emerald}{HTML}{1FB47A}   % "valide" / octet recupere
+\definecolor{coral}{HTML}{EC6350}     % "invalide" / l'attaque
+\definecolor{codebg}{HTML}{F4F6FB}    % fond des blocs de code
+\definecolor{codeln}{HTML}{8A97AB}    % commentaires / meta
+\definecolor{rule}{HTML}{D7DEEA}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=inkblue,
+  urlcolor=emerald,
+  citecolor=emerald,
+  pdftitle={Attaque par oracle de padding sur CBC — Vaudenay},
+  pdfauthor={Walid BENHACHIMI, Khalil AARABA}
+}
+
+% ----------------------------- Titres --------------------------------------
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{inkblue}}{\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{inkblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\bfseries\color{inkblue}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+
+% ----------------------------- En-tetes ------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\footnotesize\sffamily\color{codeln}Oracle de padding — Vaudenay}
+\fancyhead[R]{\footnotesize\sffamily\color{codeln}Sujet 15 \textperiodcentered\ EMSI}
+\fancyfoot[C]{\thepage}
+
+% ----------------------------- Listings ------------------------------------
+\lstdefinestyle{crypto}{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  commentstyle=\color{codeln}\itshape,
+  frame=single,
+  rulecolor=\color{codebg},
+  framesep=8pt,
+  xleftmargin=10pt,
+  xrightmargin=4pt,
+  aboveskip=1.1em,
+  belowskip=1.1em,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2,
+}
+\lstset{style=crypto}
+
+% raccourcis
+\newcommand{\pkcs}{PKCS\#7}
+\newcommand{\co}[1]{\texttt{#1}}
+\newcommand{\Dk}{\ensuremath{D_k}}
+\newcommand{\Ek}{\ensuremath{E_k}}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ===========================================================================
+\begin{document}
+
+% --------------------------- PAGE DE GARDE ---------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.1cm}
+
+\begin{minipage}[c]{0.46\textwidth}\centering
+  \includegraphics[height=2.1cm,keepaspectratio]{assets/emsi.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.46\textwidth}\centering
+  \includegraphics[height=2.1cm,keepaspectratio]{assets/honoris.jpg}
+\end{minipage}
+
+\vspace{0.4cm}
+{\sffamily\footnotesize\color{codeln}%
+ \'Ecole Marocaine des Sciences de l'Ing\'enieur \textperiodcentered\ Honoris United Universities}
+
+\vspace{1.8cm}
+{\sffamily\large\color{emerald}\bfseries PROJET DE CRYPTANALYSE \textperiodcentered\ SUJET 15}
+
+\vspace{0.8cm}
+{\color{rule}\rule{0.82\textwidth}{1.2pt}}
+
+\vspace{0.9cm}
+{\sffamily\bfseries\Huge\color{inkblue}%
+ Attaque par oracle\\[2mm] de padding sur CBC}
+
+\vspace{0.7cm}
+{\sffamily\LARGE\color{coral} L'attaque de Vaudenay}
+
+\vspace{0.5cm}
+{\large\itshape D\'echiffrer AES-CBC sans la cl\'e, un bit \`a la fois}
+
+\vspace{0.6cm}
+{\color{rule}\rule{0.82\textwidth}{1.2pt}}
+
+\vfill
+{\sffamily\large\bfseries\color{inkblue} Walid BENHACHIMI \quad\textbullet\quad Khalil AARABA}
+
+\vspace{0.3cm}
+{\sffamily\normalsize\color{codeln} AES-128 \textperiodcentered\ CBC \textperiodcentered\ \pkcs \textperiodcentered\ EUROCRYPT 2002}
+
+\vspace{1.0cm}
+{\sffamily\footnotesize\color{codeln} Rapport technique \textperiodcentered\ Ann\'ee universitaire 2025--2026}
+\end{titlepage}
+
+% --------------------------- RESUME + TOC ----------------------------------
+\section*{R\'esum\'e}
+\addcontentsline{toc}{section}{R\'esum\'e}
+
+Ce projet impl\'emente et d\'emontre, de bout en bout, l'\textbf{attaque par
+oracle de padding} publi\'ee par \textbf{Serge Vaudenay} \`a EUROCRYPT 2002
+contre le mode d'op\'eration \textbf{CBC} (\emph{Cipher Block Chaining})
+associ\'e au sch\'ema de bourrage \textbf{\pkcs}. L'attaque \'etablit un
+r\'esultat contre-intuitif et lourd de cons\'equences : un adversaire qui
+\textbf{ne conna\^it pas la cl\'e secr\`ete} peut \textbf{d\'echiffrer
+int\'egralement} un message chiffr\'e, en n'obtenant du syst\`eme cible
+qu'\textbf{un seul bit d'information par requ\^ete} --- la r\'eponse \`a la
+question \og le message d\'echiffr\'e se termine-t-il par un bourrage
+valide ?~\fg.
+
+\medskip
+Notre impl\'ementation, \'ecrite en Python avec AES-128, comprend : les
+primitives AES-CBC et \pkcs{} reconstruites \`a la main, un oracle de padding
+en deux variantes (en m\'emoire et expos\'e en HTTP), l'attaque compl\`ete sur
+messages multi-blocs, une d\'emonstration visuelle octet par octet, une suite
+de \textbf{81 tests automatis\'es} et un banc de mesure. Les mesures confirment
+la pr\'ediction th\'eorique : le co\^ut de l'attaque est d'environ
+\textbf{128 requ\^etes \`a l'oracle par octet} de texte clair, \textbf{lin\'eaire}
+en la taille du message et \textbf{totalement ind\'ependant de la cl\'e}.
+
+\medskip
+Au-del\`a de la d\'emonstration offensive, ce rapport analyse en profondeur les
+\textbf{contre-mesures} --- chiffrement authentifi\'e (AEAD), ordre correct
+entre chiffrement et authentification (Encrypt-then-MAC), v\'erifications \`a
+temps constant --- et replace l'attaque dans son \textbf{contexte historique}
+(SSL/TLS, BEAST, POODLE, Lucky Thirteen). La le\c{c}on centrale, encore valable
+aujourd'hui, est que \textbf{chiffrer ne suffit pas : il faut aussi
+authentifier, et dans le bon ordre}.
+
+\vspace{1.2em}
+{\color{rule}\rule{\textwidth}{0.5pt}}
+\tableofcontents
+{\color{rule}\rule{\textwidth}{0.5pt}}
+
+\clearpage
+
+% =====================================================================
+\section{Introduction}
+
+\subsection{Contexte}
+Le chiffrement sym\'etrique par blocs est l'un des piliers de la s\'ecurit\'e
+informatique moderne : il prot\`ege le trafic r\'eseau (TLS), les disques
+(BitLocker, LUKS), les bases de donn\'ees et les communications applicatives.
+L'algorithme de r\'ef\'erence, \textbf{AES} (\emph{Advanced Encryption
+Standard}), chiffre des blocs de \textbf{128 bits} (16 octets). Mais un
+algorithme de bloc ne sait, \`a lui seul, chiffrer qu'\textbf{un seul bloc} de
+taille fixe. Pour traiter un message de longueur arbitraire, on l'emploie dans
+un \textbf{mode d'op\'eration} qui encha\^ine les blocs, et l'on compl\`ete le
+dernier bloc par un \textbf{bourrage} (\emph{padding}).
+
+Pendant des d\'ecennies, le mode le plus r\'epandu a \'et\'e \textbf{CBC}, et le
+bourrage le plus courant \textbf{\pkcs}. C'est pr\'ecis\'ement cette
+combinaison, omnipr\'esente dans SSL/TLS, IPSEC et d'innombrables protocoles
+applicatifs, que Vaudenay a mise en d\'efaut en 2002.
+
+\subsection{La probl\'ematique : confidentialit\'e n'est pas int\'egrit\'e}
+Une intuition dangereuse consiste \`a croire que, parce qu'un message est
+\textbf{chiffr\'e}, il est \textbf{prot\'eg\'e}. En r\'ealit\'e, le chiffrement
+n'assure que la \textbf{confidentialit\'e} (un tiers ne peut pas \emph{lire} le
+message). Il n'assure ni l'\textbf{int\'egrit\'e} (d\'etecter une modification)
+ni l'\textbf{authenticit\'e} (garantir l'origine). Un attaquant peut tout \`a
+fait \textbf{modifier} un chiffr\'e sans le comprendre, et observer comment le
+destinataire r\'eagit.
+
+L'attaque de Vaudenay exploite exactement cette faille conceptuelle : le mode
+CBC est \textbf{mall\'eable} (une modification contr\^ol\'ee du chiffr\'e produit
+une modification pr\'evisible du clair), et le destinataire \textbf{trahit}, par
+sa r\'eaction, le r\'esultat d'une v\'erification interne (la validit\'e du
+bourrage). La combinaison des deux est fatale.
+
+\subsection{Objectifs du projet}
+\begin{enumerate}[leftmargin=1.4em]
+  \item Impl\'ementer correctement \textbf{AES-CBC + \pkcs}, avec le bourrage
+        \'ecrit \`a la main (c'est l'objet d'\'etude).
+  \item Construire un \textbf{oracle de padding} r\'ealiste, ne r\'ev\'elant
+        qu'un bit.
+  \item R\'ealiser l'\textbf{attaque compl\`ete} qui r\'ecup\`ere le clair sans
+        la cl\'e.
+  \item \textbf{D\'emontrer} visuellement l'attaque et \textbf{mesurer} son
+        co\^ut.
+  \item Analyser les \textbf{contre-mesures} et documenter le tout dans un
+        rapport et un support de soutenance.
+\end{enumerate}
+
+% =====================================================================
+\section{Fondements th\'eoriques}
+
+\subsection{Chiffrement par blocs et notations}
+On note :
+\begin{itemize}[leftmargin=1.4em]
+  \item $B$ la taille de bloc en octets (\textbf{$B = 16$} pour AES) ;
+  \item $k$ la cl\'e secr\`ete ;
+  \item $\Ek(X)$ le chiffrement d'\textbf{un} bloc $X$ de 16 octets ;
+  \item $\Dk(Y)$ le d\'echiffrement d'\textbf{un} bloc $Y$ ; par d\'efinition
+        $\Dk(\Ek(X)) = X$ ;
+  \item $P_1, P_2, \dots, P_n$ les blocs de \textbf{clair} (apr\`es bourrage) ;
+  \item $C_1, C_2, \dots, C_n$ les blocs de \textbf{chiffr\'e} ;
+  \item $IV$ le vecteur d'initialisation (un bloc, public mais impr\'evisible) ;
+  \item $\oplus$ l'op\'eration \textbf{OU exclusif} (XOR) octet par octet.
+\end{itemize}
+
+\subsection{Le mode CBC}
+\textbf{Chiffrement.} Chaque bloc clair est combin\'e par XOR avec le bloc
+chiffr\'e pr\'ec\'edent avant de passer dans $\Ek$. L'$IV$ joue le r\^ole de
+\og bloc chiffr\'e num\'ero 0~\fg :
+\begin{equation*}
+  C_0 = IV, \qquad C_i = \Ek(P_i \oplus C_{i-1}) \quad\text{pour } i = 1 \dots n.
+\end{equation*}
+\textbf{D\'echiffrement.} On inverse :
+\begin{equation*}
+  P_i = \Dk(C_i) \oplus C_{i-1} \quad\text{pour } i = 1 \dots n \quad (C_0 = IV).
+\end{equation*}
+Le cha\^inage assure que deux messages identiques chiffr\'es avec des IV
+diff\'erents produisent des chiffr\'es diff\'erents, et qu'un bloc clair
+d\'epend de \textbf{tout} l'historique pr\'ec\'edent.
+
+\subsection{La valeur interm\'ediaire}
+\label{sec:I}
+Introduisons une quantit\'e qui est la cl\'e de vo\^ute de l'attaque. Pour un
+bloc chiffr\'e $C_i$, on appelle \textbf{valeur interm\'ediaire} :
+\begin{equation*}
+  I_i = \Dk(C_i).
+\end{equation*}
+C'est la sortie brute du d\'echiffrement de bloc, \textbf{avant} le XOR de
+cha\^inage. La relation de d\'echiffrement se r\'e\'ecrit alors :
+\begin{equation*}
+  P_i = I_i \oplus C_{i-1}.
+\end{equation*}
+
+\textbf{Observation fondamentale :} $I_i$ ne d\'epend que de $C_i$ et de la
+cl\'e $k$. Elle \textbf{ne d\'epend absolument pas} du bloc pr\'ec\'edent
+$C_{i-1}$. Un attaquant qui remplace $C_{i-1}$ par un bloc de son choix $C'$
+\textbf{ne change pas} $I_i$ ; il ne change que le r\'esultat du XOR final.
+C'est ce levier qui rend l'attaque possible.
+
+\subsection{Le bourrage \pkcs}
+\label{sec:pad}
+Comme le dernier bloc clair n'a presque jamais exactement 16 octets utiles, on
+le compl\`ete selon \textbf{\pkcs} (RFC~5652, \S6.3) : si $p$ octets manquent
+($1 \le p \le B$), on ajoute $p$ octets valant tous $p$.
+
+\begin{center}
+\begin{tabular}{@{}cl@{}}
+\toprule
+\textbf{Octets utiles (dernier bloc)} & \textbf{Bourrage ajout\'e} \\
+\midrule
+15 & \co{01} \\
+14 & \co{02 02} \\
+13 & \co{03 03 03} \\
+\dots & \dots \\
+1  & \co{0f} $\times$ 15 \\
+0 (bloc d\'ej\`a plein) & \co{10} $\times$ 16 \quad(\textbf{un bloc entier}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+R\`egle cruciale : si le message est \textbf{d\'ej\`a} un multiple de $B$, on
+ajoute un \textbf{bloc entier} de bourrage. Ainsi le bourrage est
+\textbf{toujours pr\'esent}, et son retrait n'est jamais ambigu. La validation
+\`a la r\'eception v\'erifie que le dernier octet $p$ est dans $[1, B]$
+\textbf{et} que les $p$ derniers octets valent tous $p$.
+
+\subsection{La mall\'eabilit\'e de CBC}
+Puisque $P_i = I_i \oplus C_{i-1}$, si l'attaquant modifie l'octet $j$ du bloc
+pr\'ec\'edent, $C_{i-1}[j] \to C_{i-1}[j] \oplus \Delta$, alors le clair
+correspondant subit \textbf{exactement} la m\^eme modification :
+$P_i[j] \to P_i[j] \oplus \Delta$. Le bloc $P_{i-1}$, lui, est totalement
+d\'etruit (car $C_{i-1}$ entre dans $\Dk$), mais l'attaque de Vaudenay se moque
+du bloc d\'etruit : elle ne s'int\'eresse qu'au \textbf{dernier} bloc manipul\'e
+et \`a la validit\'e de son bourrage.
+
+Cette mall\'eabilit\'e \og chirurgicale~\fg{} est ce qui permet de
+\textbf{forcer} la valeur d'octets pr\'ecis du clair d\'echiffr\'e, et donc de
+fabriquer \`a volont\'e des bourrages valides ou invalides.
+
+% =====================================================================
+\section{Le mod\`ele de menace}
+
+Un mod\`ele de menace pr\'ecise ce que l'attaquant \textbf{conna\^it}, \textbf{peut
+faire}, et \textbf{cherche \`a obtenir}.
+
+\medskip
+\textbf{Ce que l'attaquant conna\^it / poss\`ede :}
+\begin{itemize}[leftmargin=1.4em]
+  \item un chiffr\'e complet $IV, C_1, \dots, C_n$ qu'il a intercept\'e ;
+  \item l'acc\`es \`a un \textbf{oracle de padding} : il peut soumettre un
+        couple $(IV', C')$ de son choix et apprendre si le d\'echiffrement
+        produit un bourrage valide.
+\end{itemize}
+
+\textbf{Ce que l'attaquant NE conna\^it PAS :} la cl\'e $k$, le texte clair, la
+valeur interm\'ediaire $I_i$.
+
+\textbf{Ce qu'il cherche :} le texte clair complet.
+
+\medskip
+\textbf{Ce qui constitue un oracle.} Toute diff\'erence observable entre
+\og bourrage valide~\fg{} et \og bourrage invalide~\fg{} suffit : un message
+d'erreur distinct, un \textbf{code de statut HTTP} diff\'erent (200 vs 403), une
+exception, une fermeture de connexion, ou m\^eme un \textbf{temps de r\'eponse}
+diff\'erent (oracle \emph{temporel}). Le protocole n'a pas besoin de
+\emph{vouloir} r\'ev\'eler cette information : il suffit qu'il la laisse fuir
+involontairement.
+
+Dans notre projet, l'oracle est volontairement explicite (il renvoie
+\co{200}/\co{403}) mais il est con\c{c}u pour ne \textbf{rien} r\'ev\'eler
+d'autre que ce bit --- ni le clair, ni la cause de l'invalidit\'e. C'est le
+sc\'enario minimal, et il est d\'ej\`a suffisant.
+
+% =====================================================================
+\section{L'attaque de Vaudenay}
+
+L'attaque se d\'ecompose en trois niveaux : r\'ecup\'erer un \textbf{octet},
+puis un \textbf{bloc}, puis le \textbf{message} entier.
+
+\subsection{R\'ecup\'erer le dernier octet d'un bloc}
+Soit $C_i$ le bloc cible. L'attaquant fabrique un bloc pr\'ec\'edent falsifi\'e
+$C'$ (initialement nul) et soumet \`a l'oracle le chiffr\'e \`a deux blocs
+$C' \,\|\, C_i$. L'oracle d\'echiffre et \'evalue le bourrage de
+$P' = I_i \oplus C'$.
+
+Il fait alors \textbf{varier le dernier octet} $C'[B-1]$ de \co{0x00} \`a
+\co{0xFF}. Pour (au moins) une valeur, l'oracle r\'epond \og valide~\fg. Le cas
+de loin le plus fr\'equent est un bourrage de \textbf{longueur 1}, c'est-\`a-dire
+$P'[B-1] = \mathtt{0x01}$. On a alors :
+\begin{equation*}
+  P'[B-1] = I_i[B-1] \oplus C'[B-1] = \mathtt{0x01}
+  \;\Longrightarrow\; I_i[B-1] = C'[B-1] \oplus \mathtt{0x01}.
+\end{equation*}
+L'octet de la valeur interm\'ediaire est \textbf{d\'ecouvert sans la cl\'e}. Au
+pire 256 essais, 128 en moyenne.
+
+\subsection{Remonter octet par octet}
+Connaissant $I_i[B-1]$, on vise un bourrage de \textbf{longueur 2}, soit
+\co{02 02}. On force d'abord l'octet d\'ej\`a connu \`a produire \co{0x02} :
+$C'[B-1] = I_i[B-1] \oplus \mathtt{0x02}$ (pour que $P'[B-1] = \mathtt{0x02}$),
+puis on brute-force $C'[B-2]$ jusqu'\`a validit\'e, d'o\`u
+$I_i[B-2] = C'[B-2] \oplus \mathtt{0x02}$.
+
+En g\'en\'eralisant \`a la position $k$ (bourrage vis\'e $pad = B - k$) :
+\begin{lstlisting}
+Pour chaque octet deja connu j > k :
+    C'[j] = I_i[j] XOR pad          (force P'[j] = pad)
+Brute-force C'[k] dans [0, 255] jusqu'a ce que l'oracle reponde "valide"
+=>  I_i[k] = C'[k] XOR pad
+\end{lstlisting}
+On proc\`ede ainsi de $k = B-1$ jusqu'\`a $k = 0$, r\'ecup\'erant \textbf{toute}
+la valeur interm\'ediaire $I_i$.
+
+\subsection{Du $I$ au clair r\'eel}
+La valeur interm\'ediaire est intrins\`eque au bloc cible : une fois connue, on
+r\'ecup\`ere le \textbf{vrai} clair en XOR-ant avec le \textbf{vrai} bloc
+pr\'ec\'edent (celui du chiffr\'e original, ou l'$IV$ pour le premier bloc) :
+\begin{equation*}
+  P_i = I_i \oplus C_{i-1}^{\text{original}}.
+\end{equation*}
+
+\subsection{Du bloc au message}
+Pour un message de $n$ blocs, on r\'ep\`ete l'attaque sur chaque bloc cible
+$C_i$, en utilisant $C_{i-1}$ (ou l'$IV$) comme bloc de cha\^inage r\'eel. On
+concat\`ene les clairs et on retire le bourrage \pkcs{} final. Chaque bloc est
+ind\'ependant, ce qui rend l'attaque trivialement parall\'elisable.
+
+\subsection{Le pi\`ege du faux positif}
+Il existe une subtilit\'e au tout dernier octet ($pad = 1$). Quand l'oracle
+accepte une valeur de $C'[B-1]$, c'est \textbf{g\'en\'eralement} parce que
+$P'[B-1] = \mathtt{0x01}$. Mais il se peut que l'acceptation vienne d'un bourrage
+\textbf{accidentellement plus long} : si l'avant-dernier octet d\'echiffr\'e
+vaut d\'ej\`a \co{0x02}, alors la valeur de $C'[B-1]$ qui produit
+$P'[B-1] = \mathtt{0x02}$ cr\'ee le bourrage valide \co{02 02} --- un
+\textbf{faux positif}.
+
+Formellement, pendant la phase $pad = 1$, les octets $C'[j]$ pour $j < B-1$ sont
+nuls, donc $P'[B-2] = I_i[B-2]$. Le faux positif survient exactement lorsque
+$I_i[B-2] = \mathtt{0x02}$.
+
+\textbf{Comment on le l\`eve.} On \textbf{perturbe l'octet voisin} $C'[B-2]$
+(par exemple en le XOR-ant avec \co{0xFF}) et on re-interroge l'oracle :
+\begin{itemize}[leftmargin=1.4em]
+  \item si le bourrage r\'eel \'etait \co{0x01} (longueur 1), il ne concerne
+        \textbf{que} le dernier octet : modifier $C'[B-2]$ ne le casse pas
+        $\to$ l'oracle r\'epond encore \og valide~\fg. La valeur est
+        \textbf{confirm\'ee}.
+  \item si c'\'etait un faux positif \co{02 02}, modifier $C'[B-2]$ casse le
+        deuxi\`eme octet de bourrage $\to$ l'oracle r\'epond \og invalide~\fg.
+        On rejette et on continue.
+\end{itemize}
+Ce test de confirmation co\^ute une requ\^ete suppl\'ementaire par octet,
+n\'egligeable devant les $\sim$128 requ\^etes de recherche.
+
+\subsection{Pseudocode}
+\begin{lstlisting}
+fonction RECUPERER_I(oracle, C_cible, B) :
+    I     <- tableau de B octets, nuls
+    C'    <- tableau de B octets, nuls
+    pour k de B-1 descendant a 0 :
+        pad <- B - k
+        pour j de k+1 a B-1 :          # forcer les octets connus
+            C'[j] <- I[j] XOR pad
+        trouve <- FAUX
+        pour candidat de 0 a 255 :
+            C'[k] <- candidat
+            si oracle.valide(C', C_cible) :
+                si k == 0 ou CONFIRMER(oracle, C', C_cible, k) :
+                    I[k] <- candidat XOR pad
+                    trouve <- VRAI ; sortir de la boucle
+        si non trouve : erreur
+    renvoyer I
+
+fonction CONFIRMER(oracle, C', C_cible, k) :      # leve le faux positif
+    sauvegarder <- C'[k-1]
+    C'[k-1] <- C'[k-1] XOR 0xFF
+    ok <- oracle.valide(C', C_cible)
+    C'[k-1] <- sauvegarder
+    renvoyer ok
+\end{lstlisting}
+
+\subsection{Complexit\'e}
+Pour r\'ecup\'erer un octet, l'attaquant essaie au plus 256 valeurs et r\'eussit
+apr\`es \textbf{128 en moyenne}, plus une requ\^ete de confirmation. Par bloc de
+16 octets : \textbf{$\le 256 \times 16 = 4096$} requ\^etes au pire,
+$\sim$\textbf{2048} en moyenne. Pour un message de $m$ octets de clair : co\^ut
+\textbf{lin\'eaire}, de l'ordre de $128 \times m$ requ\^etes. Le co\^ut
+\textbf{ne d\'epend pas de la cl\'e} ni de sa taille (AES-128/192/256 sont
+identiques du point de vue de l'attaque).
+
+% =====================================================================
+\section{Exemple num\'erique complet}
+
+Voici une ex\'ecution \textbf{r\'eelle et reproductible} de notre
+impl\'ementation (valeurs en hexad\'ecimal). Cl\'e, IV et message sont fix\'es
+pour la d\'emonstration ; l'attaque, elle, n'utilise jamais la cl\'e.
+
+\textbf{Donn\'ees de d\'epart}
+\begin{lstlisting}
+Cle      k   = 00112233445566778899aabbccddeeff
+IV           = 0f1e2d3c4b5a69788796a5b4c3d2e1f0
+Message      = "ATTACK AT DAWN!!"   (16 octets)
+\end{lstlisting}
+
+Apr\`es chiffrement AES-CBC + \pkcs{} (le message fait 16 octets, on ajoute donc
+un \textbf{bloc entier} de bourrage \co{10} $\times$ 16), on obtient deux blocs
+de chiffr\'e :
+\begin{lstlisting}
+C_1 = 1ab7c9bf86f839d8a4d56544bbfe93f9
+C_2 = 16380c99f386450d054cd6bd69e09c11
+\end{lstlisting}
+
+\textbf{Cible : le premier bloc.} L'attaquant veut $P_1$. Il travaille sur
+$C_1$, avec l'$IV$ comme vrai bloc pr\'ec\'edent. La v\'erit\'e terrain
+(calcul\'ee ici avec la cl\'e, uniquement pour v\'erifier) est :
+\begin{lstlisting}
+I_1 = D_k(C_1) = 4e4a797d08114939d3b6e1f5949cc0d1   <- inconnue de l'attaquant
+\end{lstlisting}
+
+\textbf{R\'ecup\'eration du dernier octet.} L'attaquant soumet $C' \,\|\, C_1$
+avec $C'$ nul sauf son dernier octet, qu'il fait varier de \co{00} \`a \co{FF}.
+Une \textbf{seule} valeur est accept\'ee par l'oracle :
+\begin{lstlisting}
+C'[15] = d0   accepte (padding valide)
+=>  I_1[15] = C'[15] XOR 0x01 = d0 XOR 01 = d1
+\end{lstlisting}
+ce qui correspond exactement \`a la v\'erit\'e terrain $I_1[15] = \mathtt{d1}$.
+L'octet de clair s'en d\'eduit avec le vrai IV :
+$P_1[15] = I_1[15] \oplus IV[15] = \mathtt{d1} \oplus \mathtt{f0} = \mathtt{21}
+= \text{\texttt{'!'}}$.
+
+\textbf{Et ainsi de suite.} En r\'ep\'etant le proc\'ed\'e sur les 16 positions,
+l'attaquant reconstitue $I_1$ en entier, puis :
+\begin{lstlisting}
+P_1 = I_1 XOR IV = 41 54 54 41 43 4b 20 41 54 20 44 41 57 4e 21 21
+                 = "ATTACK AT DAWN!!"
+\end{lstlisting}
+Le message est retrouv\'e \textbf{sans jamais avoir utilis\'e la cl\'e}. Le
+second bloc, s'il contenait du clair, se traiterait pareillement avec $C_1$
+comme bloc pr\'ec\'edent ; ici il ne contient que le bourrage \co{10} $\times$ 16.
+
+% =====================================================================
+\section{Architecture logicielle}
+
+\subsection{Organisation du d\'ep\^ot}
+\begin{lstlisting}
+src/
+  crypto/
+    padding.py      PKCS#7 : pad / unpad / is_padding_valid (fait main)
+    aes_cbc.py      encrypt / decrypt - CBC reconstruit a la main
+  oracle/
+    local_oracle.py PaddingOracle.query(iv, ct) -> bool  (en memoire)
+    http_oracle.py  serveur Flask vulnerable + client HttpOracle
+  attack/
+    decrypt_block.py recover_intermediate / decrypt_one_block (un bloc)
+    attack.py        attack(oracle, iv, ciphertext) -> clair (multi-blocs)
+demo/
+  demo_cli.py       demonstration rich, octet par octet
+  benchmark.py      mesure appels oracle / octet / temps
+  make_slides.py    support de soutenance (PDF)
+docs/
+  rapport.md / rapport.tex / soutenance.md / export_pdf.py
+tests/              81 tests pytest
+\end{lstlisting}
+
+\subsection{Principes de conception}
+\textbf{S\'eparation stricte des responsabilit\'es.} Les primitives
+(\co{crypto/}), le service vuln\'erable (\co{oracle/}) et l'attaquant
+(\co{attack/}) sont trois mondes distincts. L'attaque communique avec l'oracle
+par une \textbf{interface unique}, \co{query(iv, ciphertext) -> bool}, qu'il
+soit en m\'emoire ou distant via HTTP. Le code de l'attaque est donc
+\textbf{ind\'ependant du transport}.
+
+\textbf{Invariant de s\'ecurit\'e : l'attaque ignore la cl\'e.} Le module
+\co{attack/} n'importe \textbf{jamais} la cl\'e. Il ne re\c{c}oit que l'oracle,
+l'IV et le chiffr\'e. Un test automatis\'e
+(\co{test\_cle\_jamais\_dans\_l\_attaque}) inspecte le \textbf{code source} du
+module et \'echoue si le mot \co{key} y appara\^it. Cet invariant garantit que
+la r\'ecup\'eration du clair ne doit rien \`a la connaissance de $k$ --- c'est
+tout l'enjeu p\'edagogique.
+
+\subsection{Choix techniques}
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.60\textwidth}@{}}
+\toprule
+\textbf{Choix} & \textbf{Justification} \\
+\midrule
+\textbf{Python 3} & Lisibilit\'e pour la soutenance, \'ecosyst\`eme m\^ur. \\
+\co{cryptography} & Primitive AES bas niveau, audit\'ee. \\
+\textbf{Bourrage fait main} & C'est l'objet d'\'etude ; le d\'el\'eguer le masquerait. \\
+\textbf{CBC fait main} & Le cha\^inage XOR est pr\'ecis\'ement ce qui est attaqu\'e. \\
+\co{Flask} & Oracle HTTP r\'ealiste et minimal. \\
+\co{rich} & D\'emonstration lisible, octet par octet. \\
+\co{pytest} & Validation automatis\'ee, 81 tests. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Note d'impl\'ementation : AES \og un bloc~\fg{} via ECB}
+Le mode CBC est reconstruit \textbf{\`a la main}. Pour appliquer $\Ek$ / $\Dk$
+sur un \textbf{unique} bloc de 16 octets, nous utilisons la primitive AES de la
+biblioth\`eque en mode \textbf{ECB}, mais \textbf{strictement comme une bo\^ite
+noire sur un bloc}. ECB n'est \textbf{jamais} employ\'e comme mode de
+chiffrement d'un message : le cha\^inage (XOR avec le bloc pr\'ec\'edent) et le
+bourrage sont \'ecrits explicitement dans notre code. Ce choix est assum\'e et
+document\'e ; il serait une faute dans un code de production, mais il est ici
+\textbf{p\'edagogiquement n\'ecessaire} pour exposer le m\'ecanisme attaqu\'e.
+
+% =====================================================================
+\section{Validation et tests}
+
+\subsection{Strat\'egie}
+Les tests ont \'et\'e \'ecrits \textbf{en m\^eme temps} que le code, sprint par
+sprint. Ils couvrent quatre niveaux : les primitives, l'oracle, l'attaque, et
+les cas limites / performance. La suite compte \textbf{81 tests}, tous verts.
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}c@{}}
+\toprule
+\textbf{Fichier de test} & \textbf{Port\'ee} & \textbf{Nb} \\
+\midrule
+\co{test\_padding.py} & pad/unpad, rejets, cas limites, faux positif \co{01} & 20 \\
+\co{test\_aes\_cbc.py} & aller-retour 0\dots100 o, conformit\'e CBC de r\'ef\'erence & 14 \\
+\co{test\_oracle.py} & local + HTTP (200/403/400), non-fuite du clair & 12 \\
+\co{test\_decrypt\_block.py} & $I$ exact vs $\Dk$ r\'eel, 1\textsuperscript{er} bloc, bloc du milieu & 6 \\
+\co{test\_attack.py} & multi-blocs local + HTTP r\'eel, borne d'appels & 10 \\
+\co{test\_robustesse.py} & un seul bloc, bourrage plein, faux positif forc\'e & 14 \\
+\co{test\_demo.py} + \co{test\_environment.py} & d\'emo bout-en-bout, environnement & 5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Points de validation remarquables}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Conformit\'e CBC.} Notre chiffrement maison est compar\'e
+        \textbf{octet \`a octet} au CBC de la biblioth\`eque \co{cryptography}
+        sur un clair bourr\'e \`a la main : les chiffr\'es sont identiques.
+        Notre reconstruction est donc correcte.
+  \item \textbf{Exactitude de l'attaque.} Le $I$ r\'ecup\'er\'e par l'attaque
+        est compar\'e \`a $\Dk(C)$ r\'eel (calcul\'e hors attaque, avec la cl\'e,
+        uniquement pour l'assertion).
+  \item \textbf{Faux positif forc\'e de mani\`ere d\'eterministe.} Plut\^ot que
+        d'esp\'erer qu'un cas de faux positif survienne, un test \textbf{cherche}
+        un bloc cible dont la valeur interm\'ediaire v\'erifie
+        $I[14] = \mathtt{0x02}$, ce qui garantit l'ambigu\"it\'e \co{02 02} au
+        dernier octet, puis v\'erifie que l'attaque retrouve quand m\^eme $I$
+        exact.
+  \item \textbf{Non-fuite.} L'oracle HTTP est test\'e pour ne renvoyer
+        \textbf{que} le bool\'een \co{valid} --- jamais le clair ni la cause.
+\end{itemize}
+
+\subsection{M\'ethodologie du benchmark}
+Le banc de mesure (\co{demo/benchmark.py}) ex\'ecute l'attaque compl\`ete sur
+plusieurs tailles de message, avec \textbf{5 r\'ep\'etitions} par taille
+(cl\'es/IV al\'eatoires \`a chaque fois) pour lisser le hasard du brute-force,
+et agr\`ege le nombre d'appels \`a l'oracle (total et par octet) ainsi que le
+temps.
+
+% =====================================================================
+\section{R\'esultats exp\'erimentaux}
+
+\subsection{D\'emonstration}
+La commande
+\begin{lstlisting}
+python demo/demo_cli.py --mode local --message "Message secret EMSI"
+\end{lstlisting}
+affiche le clair se reconstruisant octet par octet, puis le bilan :
+\begin{lstlisting}
+Clair reconstruit (hex) :
+4d 65 73 73 61 67 65 20 73 65 63 72 65 74 20 45 4d 53 49 0d 0d 0d 0d 0d 0d ...
+Clair reconstruit (texte) :
+Message secret EMSI.............
+---
+Clair recupere : Message secret EMSI
+Identique au secret original : OUI
+Appels a l'oracle : 4118  (~217 / octet de clair)
+Temps total : 0.25 s
+\end{lstlisting}
+On reconna\^it en fin de clair les octets de bourrage \co{0d} (= 13), ensuite
+retir\'es. L'attaque fonctionne \textbf{\`a l'identique} via l'oracle HTTP
+(serveur Flask r\'eel), ce qui prouve son ind\'ependance au transport.
+
+\subsection{Complexit\'e mesur\'ee}
+Oracle local, moyenne sur 5 r\'ep\'etitions par taille :
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\textbf{Clair (o)} & \textbf{Chiffr\'e (o)} & \textbf{Appels oracle (moy.)} & \textbf{Appels / octet} & \textbf{Temps (ms)} \\
+\midrule
+1   & 16  & 2066  & 129.2 & 90  \\
+16  & 32  & 3965  & 123.9 & 174 \\
+32  & 48  & 5747  & 119.7 & 232 \\
+48  & 64  & 7557  & 118.1 & 331 \\
+64  & 80  & 10727 & 134.1 & 467 \\
+100 & 112 & 15482 & 138.2 & 590 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Analyse}
+Les mesures (\textbf{118 \`a 138 appels par octet}) encadrent la pr\'ediction
+th\'eorique de \textbf{128} (esp\'erance du brute-force d'un octet avec arr\^et
+anticip\'e). Le co\^ut cro\^it \textbf{lin\'eairement} avec la taille du
+chiffr\'e. Il est \textbf{totalement ind\'ependant de la cl\'e} : AES-128, 192
+ou 256 donnent le m\^eme co\^ut d'attaque, ce qui illustre que la faille est
+\textbf{structurelle} (dans le mode et le protocole), et non dans la primitive
+AES, qui n'est jamais cass\'ee.
+
+% =====================================================================
+\section{Contre-mesures}
+
+L'attaque n'est possible que par la \textbf{conjonction} de deux conditions :
+(i) le destinataire v\'erifie le bourrage \textbf{avant} (ou ind\'ependamment
+de) toute authentification, et (ii) il laisse \textbf{fuir} le r\'esultat de
+cette v\'erification. On neutralise la menace \`a trois niveaux, du plus
+fondamental au plus d\'efensif.
+
+\subsection{Authentifier le chiffr\'e --- l'ordre MAC / chiffrement}
+Un \textbf{MAC} (\emph{Message Authentication Code}, ex. HMAC) permet de
+d\'etecter toute modification. Mais \textbf{l'ordre} dans lequel on combine
+chiffrement et MAC est d\'ecisif :
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{MAC-then-Encrypt} (SSL/TLS historique) : on chiffre
+        $message \,\|\, MAC$. \`A la r\'eception, il faut \textbf{d\'echiffrer
+        et retirer le bourrage avant} de pouvoir v\'erifier le MAC. La
+        v\'erification du bourrage pr\'ec\`ede celle du MAC $\to$
+        \textbf{vuln\'erable}. C'est le contexte exact de Vaudenay.
+  \item \textbf{Encrypt-then-MAC (EtM)} : on calcule le MAC \textbf{sur le
+        chiffr\'e} ($IV \,\|\, C$). Le destinataire \textbf{v\'erifie d'abord le
+        MAC} ; si un attaquant a falsifi\'e $C'$, le MAC \'echoue et le
+        d\'echiffrement --- donc la v\'erification du bourrage --- \textbf{n'a
+        jamais lieu}. L'oracle dispara\^it. C'est la construction recommand\'ee
+        (RFC~7366 pour TLS).
+  \item \textbf{Encrypt-and-MAC} : MAC calcul\'e sur le clair et transmis \`a
+        part ; n'emp\^eche pas la v\'erification du bourrage $\to$
+        \textbf{insuffisant} ici.
+\end{itemize}
+Exemple (sch\'ematique) d'une r\'eception correcte en Encrypt-then-MAC :
+\begin{lstlisting}
+si HMAC(cle_mac, IV || C) != tag_recu :
+    rejeter        # on s'arrete ici : pas de dechiffrement, pas d'oracle
+sinon :
+    P <- dechiffrer_CBC(C) ; retirer_bourrage(P)
+\end{lstlisting}
+
+\subsection{Chiffrement authentifi\'e (AEAD)}
+La solution moderne est d'employer une primitive \textbf{AEAD}
+(\emph{Authenticated Encryption with Associated Data}) qui lie chiffrement et
+int\'egrit\'e \textbf{par construction} : \textbf{AES-GCM} ou
+\textbf{ChaCha20-Poly1305}. Avantages d\'ecisifs :
+\begin{itemize}[leftmargin=1.4em]
+  \item il n'y a \textbf{plus de bourrage \pkcs} (GCM est un mode flot bas\'e
+        sur CTR) : donc \textbf{plus d'oracle de padding possible} ;
+  \item toute falsification est rejet\'ee par le \textbf{tag d'authentification}
+        avant tout traitement du contenu ;
+  \item c'est aujourd'hui la recommandation par d\'efaut : \textbf{TLS 1.3
+        n'autorise plus que des AEAD} et a supprim\'e CBC.
+\end{itemize}
+
+\subsection{Ne pas fuir le bit --- d\'efense en profondeur}
+Si, pour des raisons de compatibilit\'e, on doit conserver CBC + MAC :
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Messages d'erreur identiques} : renvoyer exactement la m\^eme
+        r\'eponse pour \og bourrage invalide~\fg{} et \og MAC invalide~\fg{}
+        (ne pas distinguer les deux vers l'ext\'erieur).
+  \item \textbf{Temps constant} : ex\'ecuter la v\'erification du bourrage
+        \textbf{et} du MAC en un temps \textbf{ind\'ependant} de la cause de
+        l'\'echec. Sinon on recr\'ee un oracle \textbf{temporel} : c'est
+        pr\'ecis\'ement la faille \textbf{Lucky Thirteen} (2013), qui a
+        contourn\'e des correctifs na\"ifs en mesurant des \'ecarts de quelques
+        microsecondes.
+  \item \textbf{Comparaisons \`a temps constant} pour le MAC (ex.
+        \co{hmac.compare\_digest}), jamais un \co{==} qui s'arr\^ete au premier
+        octet diff\'erent.
+\end{itemize}
+
+\begin{quote}
+\itshape Les mesures de 9.3 \textbf{colmatent le canal} ; celles de 9.1 et 9.2
+\textbf{suppriment la cause}. En pratique : pr\'ef\'erer un AEAD ; \`a d\'efaut,
+Encrypt-then-MAC avec v\'erifications \`a temps constant.
+\end{quote}
+
+\subsection{Ce qu'il ne faut pas faire}
+\begin{itemize}[leftmargin=1.4em]
+  \item Croire que \og c'est chiffr\'e, donc c'est s\^ur~\fg{} (confidentialit\'e
+        $\ne$ int\'egrit\'e).
+  \item V\'erifier le bourrage puis renvoyer une erreur sp\'ecifique
+        \og bad padding~\fg.
+  \item Corriger uniquement le message d'erreur en laissant une diff\'erence de
+        \textbf{temps}.
+  \item R\'einventer un chiffrement authentifi\'e \`a la main plut\^ot
+        qu'utiliser un AEAD \'eprouv\'e.
+\end{itemize}
+
+% =====================================================================
+\section{Port\'ee historique et impact r\'eel}
+
+L'attaque de Vaudenay n'est pas une curiosit\'e th\'eorique : elle a fond\'e
+toute une lign\'ee d'attaques r\'eelles contre les protocoles les plus
+d\'eploy\'es.
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{2002 --- Vaudenay} \'etablit le principe contre CBC/\pkcs{} et
+        montre son applicabilit\'e \`a SSL, IPSEC et WTLS.
+  \item \textbf{2010 --- attaques pratiques} (Rizzo \& Duong) contre des
+        frameworks web (ex. ASP.NET, CVE-2010-3332), d\'echiffrant cookies et
+        jetons.
+  \item \textbf{2011 --- BEAST} exploite la pr\'evisibilit\'e des IV en CBC
+        (TLS 1.0).
+  \item \textbf{2013 --- Lucky Thirteen} (AlFardan \& Paterson) transforme une
+        diff\'erence de \textbf{temps} de traitement du MAC/bourrage en oracle,
+        malgr\'e les contre-mesures sur les messages d'erreur.
+  \item \textbf{2014 --- POODLE} force un repli vers SSL 3.0 pour exploiter un
+        oracle de padding sur un bourrage non d\'eterministe.
+  \item \textbf{2016 --- DROWN} r\'eutilise des serveurs supportant SSLv2 pour
+        attaquer des connexions TLS modernes.
+\end{itemize}
+
+\textbf{La le\c{c}on commune} : chaque fois, le chiffrement (RC4, 3DES, AES)
+n'\'etait pas cass\'e ; c'est la \textbf{composition} mode + bourrage +
+protocole + gestion des erreurs qui a c\'ed\'e. La r\'eponse de l'industrie a
+\'et\'e radicale : \textbf{TLS 1.3} (2018) supprime CBC, impose l'AEAD, et
+normalise les comportements d'erreur.
+
+% =====================================================================
+\section{Limites et extensions}
+
+\textbf{Limites de notre impl\'ementation :}
+\begin{itemize}[leftmargin=1.4em]
+  \item Elle est p\'edagogique : AES-128, messages de test, ex\'ecution locale.
+        Les performances (Python pur, un appel oracle \`a la fois) ne visent pas
+        la vitesse.
+  \item L'oracle HTTP est s\'equentiel ; une attaque r\'eelle parall\'eliserait
+        les requ\^etes.
+\end{itemize}
+
+\textbf{Extensions possibles :}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Parall\'elisation} : chaque bloc \'etant ind\'ependant,
+        r\'epartir les blocs sur plusieurs connexions diviserait le temps par le
+        nombre de blocs.
+  \item \textbf{Oracle temporel} : impl\'ementer une variante o\`u la seule
+        fuite est le \textbf{temps de r\'eponse}, pour illustrer Lucky Thirteen.
+  \item \textbf{R\'ecup\'eration de l'IV} : montrer que, si l'IV est inconnu,
+        seul le premier bloc de clair reste masqu\'e, le reste \'etant
+        int\'egralement r\'ecup\'er\'e.
+  \item \textbf{D\'emonstration d\'efensive} : ajouter un second serveur en
+        \textbf{Encrypt-then-MAC} ou \textbf{AES-GCM} et v\'erifier que l'attaque
+        \'echoue, pour mat\'erialiser la contre-mesure.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion}
+
+Nous avons impl\'ement\'e de bout en bout l'attaque de Vaudenay et d\'emontr\'e,
+preuves \`a l'appui, qu'un \textbf{unique bit} de retour --- \og le bourrage
+est-il valide ?~\fg{} --- suffit \`a d\'echiffrer un message AES-CBC complet
+\textbf{sans jamais conna\^itre la cl\'e}, \`a un co\^ut \textbf{lin\'eaire}
+($\sim$128 requ\^etes par octet) et \textbf{reproductible}, confirm\'e par
+81 tests et un banc de mesure.
+
+Ce projet illustre une le\c{c}on fondamentale et toujours d'actualit\'e de la
+cryptographie appliqu\'ee : \textbf{la primitive de chiffrement n'est qu'une
+pi\`ece}. La s\'ecurit\'e r\'eelle na\^it de la \textbf{composition} correcte
+--- mode d'op\'eration, authentification, ordre des op\'erations, gestion des
+erreurs \`a temps constant. Chiffrer n'assure que la confidentialit\'e ; sans
+int\'egrit\'e et authenticit\'e, un attaquant transforme le destinataire
+lui-m\^eme en instrument de d\'echiffrement. La bonne r\'eponse, aujourd'hui,
+tient en un mot : \textbf{AEAD}.
+
+% =====================================================================
+\section{Cadre \'ethique}
+
+Ce travail est \textbf{strictement acad\'emique}. L'int\'egralit\'e du code
+s'ex\'ecute \textbf{en local}, sur des donn\'ees \textbf{g\'en\'er\'ees par le
+projet lui-m\^eme}. L'oracle HTTP est un serveur \textbf{volontairement
+vuln\'erable}, \'ecrit pour la seule d\'emonstration et li\'e \`a l'interface de
+bouclage \co{127.0.0.1}. \textbf{Aucune cible r\'eelle}, \textbf{aucun service
+tiers}, \textbf{aucune donn\'ee personnelle} ne sont impliqu\'es. La finalit\'e
+est \textbf{d\'efensive par l'exemple} : comprendre pr\'ecis\'ement la faille
+est la condition pour savoir la pr\'evenir, la d\'etecter et la corriger. La
+publication de telles attaques par la communaut\'e acad\'emique (Vaudenay,
+Paterson, et al.) est pr\'ecis\'ement ce qui a conduit \`a l'adoption
+g\'en\'eralis\'ee des contre-mesures d\'ecrites en section~9.
+
+% =====================================================================
+\section{Glossaire}
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+\toprule
+\textbf{Terme} & \textbf{D\'efinition} \\
+\midrule
+\textbf{AES} & Standard de chiffrement par blocs de 128 bits. \\
+\textbf{CBC} & Mode d'op\'eration encha\^inant les blocs par XOR (Cipher Block Chaining). \\
+\textbf{IV} & Vecteur d'initialisation : bloc public et impr\'evisible amor\c{c}ant le cha\^inage. \\
+\textbf{\pkcs} & Sch\'ema de bourrage : $p$ octets valant tous $p$. \\
+\textbf{Oracle de padding} & Syst\`eme r\'ev\'elant si un d\'echiffrement produit un bourrage valide. \\
+\textbf{Valeur interm\'ediaire} & $I = \Dk(C)$, sortie brute du d\'echiffrement de bloc avant XOR. \\
+\textbf{Mall\'eabilit\'e} & Propri\'et\'e permettant de modifier le clair en modifiant le chiffr\'e. \\
+\textbf{MAC} & Code d'authentification de message (ex. HMAC). \\
+\textbf{AEAD} & Chiffrement authentifi\'e avec donn\'ees associ\'ees (ex. AES-GCM). \\
+\textbf{Encrypt-then-MAC} & Authentifier le \textbf{chiffr\'e} ; la bonne construction. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{R\'ef\'erences}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item S.~Vaudenay, \emph{Security Flaws Induced by CBC Padding --- Applications
+        to SSL, IPSEC, WTLS\dots}, EUROCRYPT 2002, LNCS 2332, p.~534--545.
+  \item N.~J.~AlFardan, K.~G.~Paterson, \emph{Lucky Thirteen: Breaking the TLS
+        and DTLS Record Protocols}, IEEE S\&P 2013.
+  \item B.~M\"oller, T.~Duong, K.~Kotowicz, \emph{This POODLE Bites: Exploiting
+        the SSL 3.0 Fallback}, 2014.
+  \item T.~Duong, J.~Rizzo, \emph{Here Come The XOR Ninjas} (BEAST), 2011.
+  \item M.~Bellare, C.~Namprempre, \emph{Authenticated Encryption: Relations
+        among Notions and Analysis of the Generic Composition Paradigm},
+        ASIACRYPT 2000.
+  \item RFC~5652 --- \emph{Cryptographic Message Syntax (CMS)}, \S6.3 (bourrage).
+  \item RFC~7366 --- \emph{Encrypt-then-MAC for TLS and DTLS}.
+  \item RFC~8446 --- \emph{The Transport Layer Security (TLS) Protocol
+        Version 1.3}.
+\end{enumerate}
+
+\end{document}

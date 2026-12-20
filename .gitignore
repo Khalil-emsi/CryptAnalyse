@@ -5,3 +5,6 @@ __pycache__/
 *.egg-info/
 docs/*.pdf
 .DS_Store
+
+# Artefacts de QA du deck HTML
+docs/presentation/_qa.pdf
