@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 docs/*.pdf
+# livrable : fiche de révision versionnée (exception à la règle ci-dessus)
+!docs/fiche_revision.pdf
 .DS_Store
 
 # Artefacts de QA du deck HTML

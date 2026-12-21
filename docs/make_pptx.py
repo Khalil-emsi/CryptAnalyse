@@ -593,6 +593,76 @@ def build():
     anim.append(m.shape_id)
     add_transition(s); add_cascade(s, anim)
 
+    # ---------------------------------------------------------- notes orateur
+    NOTES = [
+        # 1 — Hero
+        "Bonjour. Nous sommes Walid Benhachimi et Khalil Aaraba, et nous "
+        "presentons l'attaque par oracle de padding sur CBC, publiee par Serge "
+        "Vaudenay en 2002. L'idee choc : on va dechiffrer un message AES-CBC "
+        "complet SANS connaitre la cle, simplement en posant au serveur une "
+        "question qui ne rapporte qu'un seul bit a la fois. On commence par les "
+        "rappels, puis la faille, la demonstration, les resultats et enfin les "
+        "contre-mesures.",
+        # 2 — Rappels
+        "Deux rappels suffisent. A gauche, CBC : chaque bloc est combine par XOR "
+        "avec le bloc chiffre precedent. Consequence : si je modifie un octet du "
+        "bloc precedent, je modifie le MEME octet du clair de facon previsible. "
+        "C'est la malleabilite. A droite, PKCS#7 : on complete le dernier bloc "
+        "par p octets valant tous p. A la reception, le serveur verifie ce "
+        "bourrage, et c'est exactement cette verification qui va fuir.",
+        # 3 — Oracle
+        "Qu'est-ce qu'un oracle de padding ? Un systeme qui, par sa reaction, "
+        "nous dit si le bourrage est valide ou non : ici un code 200 contre 403. "
+        "Il ne revele jamais le clair ni la cause de l'echec : un seul bit. "
+        "L'attaquant possede le chiffre et l'acces a l'oracle ; il ignore la cle, "
+        "le clair et la valeur intermediaire. A retenir : un oracle, c'est TOUTE "
+        "difference observable, y compris le temps de reponse.",
+        # 4 — Principe
+        "Le cœur de l'attaque. On note I egal D_k de C, la valeur intermediaire. "
+        "Point essentiel : I ne depend QUE du bloc C, pas du bloc precedent. "
+        "Donc si on falsifie le bloc precedent C', le clair devient P' egal I XOR "
+        "C'. On cherche le C' qui rend le bourrage valide : quand P' se termine "
+        "par 0x01, on en deduit immediatement l'octet de I. On a extrait de "
+        "l'information sur le dechiffrement sans toucher a la cle.",
+        # 5 — Exemple
+        "Un exemple reel et reproductible de notre code. Le message est ATTACK "
+        "AT DAWN. On vise le dernier octet : une seule valeur de C' prime quinze "
+        "est acceptee, d0. On en deduit I de quinze egal d0 XOR 01 egal d1, puis "
+        "le clair d1 XOR f0 egal le point d'exclamation. On repete 16 fois, de "
+        "droite a gauche : la grille se remplit et le message entier reapparait, "
+        "sans la cle. C'est la meme mecanique bloc apres bloc.",
+        # 6 — Demo
+        "La demonstration tient en une commande. Le clair se reconstruit octet "
+        "par octet a l'ecran, et on verifie qu'il est identique au secret "
+        "original. On affiche aussi le nombre d'appels a l'oracle. Point "
+        "important : la meme attaque fonctionne a l'identique contre un vrai "
+        "serveur HTTP Flask : l'attaque est independante du transport, exactement "
+        "comme dans un cas reel.",
+        # 7 — Resultats
+        "Les mesures confirment la theorie. Le cout est d'environ 128 appels a "
+        "l'oracle par octet de clair — c'est la moyenne d'un brute-force sur 256 "
+        "valeurs. En pratique on mesure entre 118 et 138. Le cout croit "
+        "lineairement avec la taille du message, et surtout il est TOTALEMENT "
+        "independant de la cle : AES-128, 192 ou 256, meme cout. La faille est "
+        "structurelle, pas dans AES. Le tout valide par 81 tests.",
+        # 8 — Contre-mesures
+        "Comment se defendre ? Du plus fort au plus defensif. Un : Encrypt-then-"
+        "MAC — on verifie le MAC AVANT le padding, donc un chiffre falsifie est "
+        "rejete avant tout dechiffrement : l'oracle disparait. Deux : AEAD, comme "
+        "AES-GCM — integrite par construction, plus de bourrage du tout ; c'est "
+        "la norme depuis TLS 1.3. Trois, en dernier recours : erreurs indistinctes "
+        "et temps constant, sinon renait l'oracle temporel de Lucky Thirteen.",
+        # 9 — Conclusion
+        "Pour conclure : un seul bit de fuite suffit a tout dechiffrer, sans la "
+        "cle. La faille est structurelle — elle est dans la composition mode plus "
+        "protocole, jamais dans AES. Chiffrer n'assure que la confidentialite ; "
+        "sans integrite et authenticite, le destinataire devient lui-meme un "
+        "outil de dechiffrement. La bonne reponse tient en un mot : AEAD. Merci "
+        "de votre attention, nous sommes prets pour vos questions.",
+    ]
+    for sl, note in zip(prs.slides, NOTES):
+        sl.notes_slide.notes_text_frame.text = note
+
     prs.save(OUT)
     # nettoyage logo aplati temporaire
     try:
