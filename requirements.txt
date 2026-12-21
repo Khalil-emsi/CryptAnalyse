@@ -6,3 +6,5 @@ pytest>=8.0               # tests automatisés
 rich>=13.7                # affichage octet par octet pour la démo (Sprint 5)
 markdown>=3.5             # export du rapport Markdown -> HTML (Sprint 7)
 xhtml2pdf>=0.2.16         # export HTML -> PDF, pur Python, hors-ligne (Sprint 7)
+python-pptx>=1.0          # génération du support PowerPoint animé (docs/make_pptx.py)
+Pillow>=10.0              # aplatissement des logos (PNG sur fond blanc)
