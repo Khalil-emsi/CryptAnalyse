@@ -1,0 +1,17 @@
+# Fichiers binaires : jamais de conversion de fins de ligne (protege les PDF,
+# images et le .pptx contre une corruption par core.autocrlf sous Windows).
+*.pdf  binary
+*.pptx binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ico  binary
+
+# Sources texte : fins de ligne normalisees en LF dans le depot.
+*.py   text eol=lf
+*.tex  text eol=lf
+*.md   text eol=lf
+*.txt  text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.js   text eol=lf
