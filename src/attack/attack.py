@@ -28,7 +28,6 @@ def attack(
     block_size: int = TAILLE_BLOC,
     on_block: Optional[Callable[[int, bytes], None]] = None,
     on_byte: Optional[Callable[[int, int], None]] = None,
-    on_event: Optional[Callable[[dict], None]] = None,
 ) -> bytes:
     """Déchiffre entièrement ``ciphertext`` via l'oracle, sans la clé.
 
@@ -55,14 +54,7 @@ def attack(
             # Convertit la position locale au bloc en position globale.
             def cb(k, octet, _offset=index * block_size):
                 on_byte(_offset + k, octet)
-        ev = None
-        if on_event is not None:
-            # Ajoute l'index du bloc et la position globale de l'octet.
-            def ev(d, _idx=index, _offset=index * block_size):
-                on_event({**d, "block": _idx, "gpos": _offset + d["k"]})
-        clair_bloc = decrypt_one_block(
-            oracle, precedent, bloc, block_size, on_byte=cb, on_event=ev
-        )
+        clair_bloc = decrypt_one_block(oracle, precedent, bloc, block_size, on_byte=cb)
         clair_padde += clair_bloc
         if on_block is not None:
             on_block(index, clair_bloc)

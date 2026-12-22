@@ -40,13 +40,8 @@ def _sse(obj) -> str:
     return "data: " + json.dumps(obj, ensure_ascii=False) + "\n\n"
 
 
-def _flux_attaque(message: str, speed_ms: int, steps: bool):
-    """Générateur SSE : met en scène le chiffrement puis diffuse l'attaque.
-
-    ``steps`` : en mode « pas à pas », le serveur ne tempo­rise pas (il diffuse
-    au plus vite) et c'est le client qui rythme l'animation du ralenti. Sinon,
-    le serveur attend ``speed_ms`` entre chaque octet.
-    """
+def _flux_attaque(message: str, speed_ms: int):
+    """Générateur SSE : met en scène le chiffrement puis diffuse l'attaque."""
     q: "queue.Queue" = queue.Queue()
 
     def worker():
@@ -69,29 +64,20 @@ def _flux_attaque(message: str, speed_ms: int, steps: bool):
 
             t0 = time.monotonic()
 
-            def on_event(d: dict):
-                # d = {k, pad, cprime, I, P, cprev, block, gpos}
-                octet = d["P"]
+            def on_byte(pos: int, octet: int):
                 ch = chr(octet) if 32 <= octet < 127 else "·"
                 q.put({
                     "type": "byte",
-                    "pos": d["gpos"],
-                    "k": d["k"],
-                    "block": d["block"],
-                    "pad": d["pad"],
-                    "cprime": d["cprime"],      # octet falsifié C'[k] accepté
-                    "inter": d["I"],            # valeur intermédiaire I[k]
-                    "cprev": d["cprev"],        # octet du vrai bloc précédent
-                    "plain": octet,             # octet de clair P[k]
+                    "pos": pos,
                     "char": ch,
                     "hex": f"{octet:02x}",
                     "calls": oracle.calls,
                     "elapsed": round(time.monotonic() - t0, 2),
                 })
-                if speed_ms and not steps:
+                if speed_ms:
                     time.sleep(speed_ms / 1000.0)
 
-            retrouve = attack(oracle, iv, ciphertext, on_event=on_event)
+            retrouve = attack(oracle, iv, ciphertext, on_byte=on_byte)
             q.put({
                 "type": "done",
                 "plaintext": retrouve.decode("utf-8", "replace"),
@@ -123,13 +109,11 @@ def index():
 def run():
     message = (request.args.get("message") or "Message secret EMSI")[:200]
     try:
-        speed = int(request.args.get("speed", "55"))
+        speed = int(request.args.get("speed", "100"))
     except ValueError:
-        speed = 55
+        speed = 100
     speed = max(0, min(400, speed))
-    steps = request.args.get("steps") in ("1", "true", "on", "yes")
-    return Response(_flux_attaque(message, speed, steps),
-                    mimetype="text/event-stream")
+    return Response(_flux_attaque(message, speed), mimetype="text/event-stream")
 
 
 def main():

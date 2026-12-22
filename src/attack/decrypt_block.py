@@ -31,7 +31,7 @@ from src.crypto.padding import TAILLE_BLOC
 
 
 def recover_intermediate(oracle, c_target: bytes, block_size: int = TAILLE_BLOC,
-                         on_byte=None, on_event=None) -> bytes:
+                         on_byte=None) -> bytes:
     """Récupère la valeur intermédiaire ``I = D_k(C_target)`` via l'oracle.
 
     ``oracle`` : objet avec ``query(iv, ciphertext) -> bool``.
@@ -65,11 +65,6 @@ def recover_intermediate(oracle, c_target: bytes, block_size: int = TAILLE_BLOC,
         c_prime[k] = trouve
         # P'[k] = pad = I[k] XOR C'[k]  =>  I[k] = C'[k] XOR pad
         I[k] = trouve ^ pad
-        if on_event is not None:
-            # Rappel optionnel (démo) : détail complet de la déduction de
-            # l'octet k — position, padding visé, octet falsifié accepté,
-            # octet de valeur intermédiaire. N'altère jamais l'attaque.
-            on_event({"k": k, "pad": pad, "cprime": trouve, "I": I[k]})
         if on_byte is not None:
             # Rappel optionnel (démo) : octet k de la valeur intermédiaire
             # tout juste reconstruit. N'altère pas l'attaque.
@@ -115,7 +110,7 @@ def _chercher_octet(oracle, c_prime, c_target, k, pad, block_size):
 
 def decrypt_one_block(
     oracle, c_prev: bytes, c_target: bytes, block_size: int = TAILLE_BLOC,
-    on_byte=None, on_event=None,
+    on_byte=None,
 ) -> bytes:
     """Déchiffre un bloc : ``P = I XOR c_prev`` où ``I = D_k(c_target)``.
 
@@ -134,12 +129,5 @@ def decrypt_one_block(
         def cb(k, i_byte):
             on_byte(k, i_byte ^ c_prev[k])
 
-    ev = None
-    if on_event is not None:
-        # Enrichit chaque événement de déduction avec le clair P[k] et l'octet
-        # du vrai bloc précédent (connu ici seulement) : P[k] = I[k] XOR c_prev[k].
-        def ev(d):
-            on_event({**d, "P": d["I"] ^ c_prev[d["k"]], "cprev": c_prev[d["k"]]})
-
-    I = recover_intermediate(oracle, c_target, block_size, on_byte=cb, on_event=ev)
+    I = recover_intermediate(oracle, c_target, block_size, on_byte=cb)
     return bytes(i ^ c for i, c in zip(I, c_prev))
