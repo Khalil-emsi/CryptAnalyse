@@ -15,7 +15,7 @@
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[french]{babel}
+\usepackage[english,main=french]{babel}  % français principal + anglais (abstract)
 \usepackage{lmodern}
 \usepackage{helvet}            % sans-serif pour les titres (contraste propre)
 \usepackage[a4paper,margin=2.4cm]{geometry}
@@ -143,7 +143,22 @@
 {\sffamily\footnotesize\color{codeln} Rapport technique \textperiodcentered\ Ann\'ee universitaire 2025--2026}
 \end{titlepage}
 
-% --------------------------- RESUME + TOC ----------------------------------
+% --------------------------- REMERCIEMENTS ---------------------------------
+\section*{Remerciements}
+\addcontentsline{toc}{section}{Remerciements}
+
+Nous tenons \`a remercier chaleureusement notre encadrant(e) ainsi que
+l'ensemble du corps professoral de l'\textbf{EMSI} pour leur accompagnement et
+leurs conseils tout au long de ce projet. Nos remerciements s'adressent
+\'egalement aux \textbf{membres du jury} qui nous font l'honneur d'\'evaluer ce
+travail. Enfin, ce projet doit beaucoup aux travaux fondateurs de
+\textbf{Serge Vaudenay} et de la communaut\'e cryptographique : ce sont leurs
+publications qui ont rendu possible la compr\'ehension --- et la correction ---
+des failles \'etudi\'ees ici.
+
+\clearpage
+
+% --------------------------- RESUME ----------------------------------------
 \section*{R\'esum\'e}
 \addcontentsline{toc}{section}{R\'esum\'e}
 
@@ -176,6 +191,41 @@ temps constant --- et replace l'attaque dans son \textbf{contexte historique}
 (SSL/TLS, BEAST, POODLE, Lucky Thirteen). La le\c{c}on centrale, encore valable
 aujourd'hui, est que \textbf{chiffrer ne suffit pas : il faut aussi
 authentifier, et dans le bon ordre}.
+
+\clearpage
+
+% --------------------------- ABSTRACT --------------------------------------
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+\begin{otherlanguage}{english}
+This project implements and demonstrates, end to end, the \textbf{CBC
+padding-oracle attack} published by \textbf{Serge Vaudenay} (EUROCRYPT 2002)
+against AES-CBC with \pkcs{} padding. We show that an adversary who
+\textbf{does not know the secret key} can \textbf{fully decrypt} a ciphertext
+while obtaining only \textbf{a single bit of information per query} --- the
+answer to the question ``does the decrypted message end with valid
+padding?''.
+
+\medskip
+Our Python implementation includes hand-built AES-CBC and \pkcs{} primitives, a
+padding oracle in two variants (in-memory and exposed over HTTP), the full
+multi-block attack, a byte-by-byte visual demonstration, a suite of
+\textbf{81 automated tests} and a benchmark. Measurements confirm the theory:
+the cost is about \textbf{128 oracle queries per plaintext byte}, linear in the
+message length and fully independent of the key.
+
+\medskip
+Beyond the offensive proof, the report analyses the \textbf{countermeasures} ---
+authenticated encryption (AEAD), Encrypt-then-MAC, constant-time verification ---
+and places the attack in its historical context (SSL/TLS, BEAST, POODLE, Lucky
+Thirteen). The central lesson, still valid today, is that encryption alone is
+not enough: data must also be \textbf{authenticated, and in the right order}.
+
+\medskip
+\noindent\textbf{Keywords:} padding oracle, CBC, \pkcs, AES, Vaudenay, AEAD,
+authenticated encryption, cryptanalysis.
+\end{otherlanguage}
 
 \clearpage
 
