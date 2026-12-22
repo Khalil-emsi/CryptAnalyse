@@ -4,11 +4,11 @@ Oracle **local** (en mémoire), moyenne sur **5 répétitions** par taille (clé
 
 | Clair (o) | Chiffré (o) | Appels oracle (moy) | Appels / octet chiffré | Temps (ms) |
 |---|---|---|---|---|
-| 1 | 16 | 2066 | 129.2 | 89.9 |
-| 16 | 32 | 3965 | 123.9 | 174.0 |
-| 32 | 48 | 5747 | 119.7 | 231.7 |
-| 48 | 64 | 7557 | 118.1 | 331.0 |
-| 64 | 80 | 10727 | 134.1 | 466.6 |
-| 100 | 112 | 15482 | 138.2 | 590.0 |
+| 1 | 16 | 2099 | 131.2 | 51.2 |
+| 16 | 32 | 4265 | 133.3 | 86.9 |
+| 32 | 48 | 6434 | 134.0 | 140.9 |
+| 48 | 64 | 8226 | 128.5 | 157.1 |
+| 64 | 80 | 9996 | 125.0 | 190.1 |
+| 100 | 112 | 15139 | 135.2 | 298.9 |
 
 **Lecture.** Le coût est proportionnel à la taille du chiffré, autour de ~128 appels par octet (brute-force d'un octet : ~128 essais moyens, borné par 256), plus une requête de confirmation par octet pour lever les faux positifs. Le coût ne dépend jamais de la clé.
