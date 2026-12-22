@@ -32,7 +32,7 @@
   .eyebrow::before{content:"";width:26px;height:2px;background:var(--emerald);border-radius:2px}
   h1{font:700 clamp(28px,5vw,44px)/1.03 var(--disp);margin:0 0 8px}
   h1 .accent{color:var(--emerald)}
-  .lede{color:var(--muted);max-width:60ch;margin:0 0 26px}
+  .lede{color:var(--muted);max-width:62ch;margin:0 0 26px}
 
   /* ---- panneau générique ---- */
   .card{background:var(--panel);border:1px solid var(--hair);border-radius:var(--rc);
@@ -41,14 +41,23 @@
   @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 
   /* ---- contrôles ---- */
-  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:22px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:22px}
   .field{display:flex;flex-direction:column;gap:6px}
   .field label{font:700 12px/1 var(--disp);color:var(--muted)}
   input[type=text]{background:var(--ink2);border:1px solid var(--hair);color:var(--ondark);
-    border-radius:12px;padding:12px 14px;font:15px var(--mono);min-width:280px;outline:none}
+    border-radius:12px;padding:12px 14px;font:15px var(--mono);min-width:260px;outline:none}
   input[type=text]:focus{border-color:var(--emerald)}
-  input[type=range]{accent-color:var(--emerald);width:150px}
+  input[type=range]{accent-color:var(--emerald);width:140px}
   .speedval{font:700 12px var(--mono);color:var(--muted)}
+  .toggle{display:flex;align-items:center;gap:9px;background:var(--ink2);border:1px solid var(--hair);
+    border-radius:12px;padding:11px 14px;cursor:pointer;user-select:none}
+  .toggle input{appearance:none;width:38px;height:21px;border-radius:999px;background:#2a3850;position:relative;
+    outline:none;cursor:pointer;transition:background .2s;flex:0 0 auto}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;
+    background:#8aa;transition:transform .2s,background .2s}
+  .toggle input:checked{background:var(--emerald-soft)}
+  .toggle input:checked::after{transform:translateX(17px);background:var(--emerald)}
+  .toggle span{font:700 12.5px var(--disp);color:var(--ondark)}
   button{background:var(--emerald);color:#04150e;border:0;border-radius:var(--chip);
     padding:13px 22px;font:700 15px var(--disp);cursor:pointer;transition:transform .08s,filter .2s}
   button:hover{filter:brightness(1.08)}
@@ -61,6 +70,7 @@
   .kv .v{font-family:var(--mono);word-break:break-all;color:var(--ondark)}
   .kv .secret{color:var(--coral);font-weight:700;font-family:inherit}
   .section-title{font:700 15px var(--disp);margin:0 0 10px;color:var(--ondark)}
+  .section-title .hint{font:500 12px var(--disp);color:var(--muted)}
 
   /* ---- stats ---- */
   .stats{display:flex;gap:26px;flex-wrap:wrap;margin:22px 0 10px}
@@ -78,12 +88,57 @@
   .cell.on{background:var(--emerald-soft);border-color:rgba(31,180,122,.5)}
   .cell.on .hx{color:var(--emerald)}
   .cell.on .ch{color:var(--ondark)}
+  .cell.active{border-color:var(--amber);box-shadow:0 0 0 2px rgba(242,184,107,.25)}
   .cell.pop{animation:pop .4s ease}
   @keyframes pop{0%{transform:scale(.6);opacity:.2}60%{transform:scale(1.08)}100%{transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){.cell.pop{animation:none}}
 
   .textline{margin-top:16px;font:16px var(--mono);word-break:break-all;color:var(--ondark);min-height:24px}
   .textline .pad{color:var(--amber)}
+
+  /* ---- atelier (ralenti) ---- */
+  .atelier{margin-top:16px;display:none}
+  .atelier.show{display:block}
+  .at-head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+  .tag{font:700 12px var(--mono);padding:5px 11px;border-radius:999px;background:var(--panel2);
+    border:1px solid var(--hair);color:var(--ondark)}
+  .tag b{color:var(--amber)}
+  .oracle{margin-left:auto;display:flex;align-items:center;gap:9px;font:700 13px var(--disp);
+    padding:7px 14px;border-radius:999px;border:1px solid var(--hair);transition:.2s}
+  .oracle .bulb{width:11px;height:11px;border-radius:50%;background:#44506a}
+  .oracle.scan{background:var(--coral-soft);border-color:rgba(236,99,80,.5);color:var(--coral)}
+  .oracle.scan .bulb{background:var(--coral);box-shadow:0 0 10px var(--coral)}
+  .oracle.hit{background:var(--emerald-soft);border-color:rgba(31,180,122,.55);color:var(--emerald)}
+  .oracle.hit .bulb{background:var(--emerald);box-shadow:0 0 12px var(--emerald)}
+  .at-label{font:700 11px var(--disp);color:var(--muted);margin:2px 0 7px}
+  .cprow{display:grid;grid-template-columns:repeat(16,1fr);gap:6px}
+  @media (max-width:720px){.cprow{grid-template-columns:repeat(8,1fr)}}
+  .wc{background:var(--panel2);border:1px solid var(--hair);border-radius:10px;padding:8px 1px 5px;
+    text-align:center;transition:background .15s,border-color .15s}
+  .wc .wx{font:700 13px var(--mono);color:#56627a;letter-spacing:.03em}
+  .wc .wt{font:9px var(--mono);color:#44506a;margin-top:3px;height:11px;text-transform:uppercase;letter-spacing:.06em}
+  .wc.forced{background:var(--emerald-soft);border-color:rgba(31,180,122,.4)}
+  .wc.forced .wx{color:var(--emerald)} .wc.forced .wt{color:var(--emerald)}
+  .wc.try{background:var(--coral-soft);border-color:var(--amber)}
+  .wc.try .wx{color:var(--amber);font-size:14px} .wc.try .wt{color:var(--amber)}
+  .wc.good{background:var(--emerald-soft);border-color:var(--emerald)}
+  .wc.good .wx{color:var(--emerald);font-size:14px}
+  .formula{margin-top:14px;font:13.5px var(--mono);color:var(--muted);min-height:20px}
+  .formula b{color:var(--ondark)} .formula .em{color:var(--emerald)} .formula .am{color:var(--amber)}
+
+  /* ---- décomposition (journal) ---- */
+  .logwrap{margin-top:16px}
+  .log{max-height:230px;overflow:auto;border:1px solid var(--hair);border-radius:12px;
+    background:var(--ink2);padding:10px 12px}
+  .log::-webkit-scrollbar{width:9px}.log::-webkit-scrollbar-thumb{background:#273348;border-radius:9px}
+  .logrow{font:12.5px/1.5 var(--mono);padding:7px 2px;border-bottom:1px solid var(--hair);
+    display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  .logrow:last-child{border-bottom:0}
+  .logrow .pos{color:var(--muted);min-width:132px}
+  .hex{padding:1px 6px;border-radius:6px;background:var(--panel2);color:var(--ondark);font-weight:700}
+  .hex.cp{color:var(--amber)} .hex.iv{color:#9ad} .hex.pl{color:var(--emerald)}
+  .logrow .arrow{color:#44506a}
+  .empty{color:#44506a;font:12.5px var(--mono);padding:8px 2px}
 
   /* ---- bannière résultat ---- */
   .result{margin-top:18px;border-radius:var(--rc);padding:16px 20px;display:none;align-items:center;gap:14px}
@@ -92,7 +147,6 @@
   .result .big{font:700 17px var(--disp)}
   .result .big.ok{color:var(--emerald)} .result .big.ko{color:var(--coral)}
   .result .sub{color:var(--muted);font-size:13.5px}
-  .hidden{display:none}
   footer{margin-top:40px;color:var(--muted);font:12px var(--mono)}
   .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:12.5px}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
@@ -104,7 +158,8 @@
   <h1>Attaque par oracle de padding <span class="accent">— sans la clé</span></h1>
   <p class="lede">On chiffre un message, puis l'attaque de Vaudenay le reconstruit
     <strong>octet par octet</strong> en n'obtenant de l'oracle qu'un seul bit par requête.
-    La clé AES n'est <strong>jamais</strong> donnée à l'attaque.</p>
+    Activez le <strong>mode pas à pas</strong> pour voir, au ralenti, comment chaque octet
+    est deviné. La clé AES n'est <strong>jamais</strong> donnée à l'attaque.</p>
 
   <div class="controls">
     <div class="field">
@@ -115,19 +170,20 @@
       <label for="speed">Vitesse <span class="speedval" id="speedval">55 ms/octet</span></label>
       <input id="speed" type="range" min="0" max="200" value="55" step="5">
     </div>
+    <label class="toggle" for="step"><input id="step" type="checkbox"><span>Pas à pas (ralenti)</span></label>
     <button id="go">Lancer l'attaque</button>
   </div>
 
   <div class="grid2">
     <div class="card">
-      <div class="section-title">🔐 Côté victime (secret)</div>
+      <div class="section-title">Côté victime <span class="hint">(ce que l'attaque ne voit pas)</span></div>
       <div class="kv"><span class="k">Message</span><span class="v" id="v-msg">—</span></div>
       <div class="kv"><span class="k">Clé AES</span><span class="secret">secrète — jamais transmise à l'attaque</span></div>
       <div class="kv"><span class="k">IV</span><span class="v" id="v-iv">—</span></div>
       <div class="kv"><span class="k">Chiffré</span><span class="v" id="v-ct">—</span></div>
     </div>
     <div class="card">
-      <div class="section-title">📊 Progression de l'attaque</div>
+      <div class="section-title">Progression de l'attaque</div>
       <div class="stats">
         <div class="stat"><div class="num" id="s-calls">0</div><div class="lbl">appels à l'oracle</div></div>
         <div class="stat"><div class="num" id="s-bytes">0</div><div class="lbl">octets récupérés</div></div>
@@ -135,13 +191,29 @@
       </div>
       <div class="legend">
         <span><span class="dot" style="background:var(--emerald)"></span>octet récupéré</span>
+        <span><span class="dot" style="background:var(--amber)"></span>octet en cours</span>
         <span><span class="dot" style="background:var(--panel2);border:1px solid var(--hair)"></span>en attente</span>
       </div>
     </div>
   </div>
 
+  <!-- Atelier : visualisation pas à pas du bloc falsifié C' -->
+  <div class="card atelier" id="atelier" style="margin-top:16px">
+    <div class="section-title">Atelier — recherche de l'octet courant
+      <span class="hint">le bloc falsifié <b>C′</b> soumis à l'oracle</span></div>
+    <div class="at-head">
+      <span class="tag">bloc <b id="at-block">0</b></span>
+      <span class="tag">position <b id="at-k">—</b></span>
+      <span class="tag">padding visé <b id="at-pad">—</b></span>
+      <span class="oracle" id="oracle"><span class="bulb"></span><span id="oracle-txt">en attente</span></span>
+    </div>
+    <div class="at-label">Bloc précédent falsifié C′ — on cherche la case ambre qui rend le bourrage valide</div>
+    <div class="cprow" id="cprow"></div>
+    <div class="formula" id="formula">On fixe les octets de droite pour forcer un bourrage, puis on teste la case courante de 0x00 à 0xFF.</div>
+  </div>
+
   <div class="card gridwrap" style="margin-top:16px">
-    <div class="section-title">Clair reconstruit (hex en haut, caractère en bas) — se remplit de droite à gauche, bloc par bloc</div>
+    <div class="section-title">Clair reconstruit <span class="hint">(hex en haut, caractère en bas) — se remplit de droite à gauche, bloc par bloc</span></div>
     <div class="bytes" id="bytes"></div>
     <div class="textline" id="textline"></div>
     <div class="result" id="result">
@@ -152,93 +224,195 @@
     </div>
   </div>
 
+  <!-- Décomposition : le calcul XOR de chaque octet -->
+  <div class="card logwrap" style="margin-top:16px">
+    <div class="section-title">Décomposition — comment chaque octet est déduit
+      <span class="hint">I[k] = C′[k] ⊕ pad &nbsp;·&nbsp; P[k] = I[k] ⊕ C_préc[k]</span></div>
+    <div class="log" id="log"><div class="empty">Lancez l'attaque : chaque octet trouvé ajoute ici sa ligne de calcul.</div></div>
+  </div>
+
   <footer>100 % local · 127.0.0.1 · EMSI — Honoris United Universities · Walid Benhachimi &amp; Khalil Aaraba</footer>
 </div>
 
 <script>
 const $ = s => document.querySelector(s);
-const bytesEl = $('#bytes'), textEl = $('#textline'), resEl = $('#result');
-const go = $('#go'), msgIn = $('#msg'), speedIn = $('#speed'), speedVal = $('#speedval');
-let es = null, chars = [], padStart = Infinity, clairLen = 0;
+const B = 16;
+const bytesEl=$('#bytes'), textEl=$('#textline'), resEl=$('#result'), logEl=$('#log');
+const atelier=$('#atelier'), cprowEl=$('#cprow'), oracleEl=$('#oracle'), oracleTxt=$('#oracle-txt');
+const go=$('#go'), msgIn=$('#msg'), speedIn=$('#speed'), speedVal=$('#speedval'), stepIn=$('#step');
+
+let es=null, chars=[], inter=[], clairLen=0, nblocks=0, done=0, firstLog=true;
+let queue=[], pumping=false, running=false;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hx = v => v.toString(16).padStart(2,'0');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 speedIn.addEventListener('input', () => { speedVal.textContent = speedIn.value + ' ms/octet'; });
 
 function reset(n){
-  bytesEl.innerHTML = ''; textEl.innerHTML = ''; chars = new Array(n).fill(null);
-  resEl.className = 'result';
+  bytesEl.innerHTML=''; textEl.innerHTML=''; chars=new Array(n).fill(null); inter=new Array(n).fill(null);
+  resEl.className='result'; logEl.innerHTML=''; firstLog=true; done=0;
   for(let i=0;i<n;i++){
-    const c = document.createElement('div');
-    c.className = 'cell'; c.id = 'c'+i;
-    c.innerHTML = '<div class="hx">··</div><div class="ch"></div>';
+    const c=document.createElement('div');
+    c.className='cell'; c.id='c'+i;
+    c.innerHTML='<div class="hx">··</div><div class="ch"></div>';
     bytesEl.appendChild(c);
   }
 }
 function renderText(){
-  // Affiche le clair connu ; les octets de padding (au-delà de clairLen) en ambre.
-  let out = '';
+  let out='';
   for(let i=0;i<chars.length;i++){
     if(chars[i]===null){ out += '<span style="color:#44506a">·</span>'; continue; }
-    const safe = chars[i].replace('&','&amp;').replace('<','&lt;');
-    if(clairLen && i>=clairLen) out += '<span class="pad">'+safe+'</span>';
-    else out += safe;
+    const safe=chars[i].replace('&','&amp;').replace('<','&lt;');
+    out += (clairLen && i>=clairLen) ? '<span class="pad">'+safe+'</span>' : safe;
   }
-  textEl.innerHTML = out;
+  textEl.innerHTML=out;
 }
 
-function start(){
-  if(es){ es.close(); }
-  go.disabled = true; go.textContent = 'Attaque en cours…';
-  $('#s-calls').textContent='0'; $('#s-bytes').textContent='0'; $('#s-time').innerHTML='0.0<span style="font-size:16px">s</span>';
-  $('#v-iv').textContent='—'; $('#v-ct').textContent='—';
-  let done = 0;
-  const url = '/run?speed=' + encodeURIComponent(speedIn.value) + '&message=' + encodeURIComponent(msgIn.value);
-  es = new EventSource(url);
-  es.onmessage = (e) => {
-    const d = JSON.parse(e.data);
-    if(d.type === 'setup'){
-      clairLen = d.clair_len;
-      $('#v-msg').textContent = d.message;
-      $('#v-iv').textContent = d.iv;
-      $('#v-ct').textContent = d.ciphertext.replace(/(..)/g,'$1 ').trim();
-      reset(d.nbytes);
-      renderText();
-    } else if(d.type === 'byte'){
-      done++;
-      const c = $('#c'+d.pos);
-      if(c){
-        c.classList.add('on','pop');
-        c.querySelector('.hx').textContent = d.hex;
-        c.querySelector('.ch').textContent = d.char;
-      }
-      chars[d.pos] = d.char;
-      $('#s-calls').textContent = d.calls;
-      $('#s-bytes').textContent = done;
-      $('#s-time').innerHTML = d.elapsed.toFixed(2)+'<span style="font-size:16px">s</span>';
-      renderText();
-    } else if(d.type === 'done'){
-      es.close(); es = null;
-      go.disabled = false; go.textContent = 'Relancer l\'attaque';
-      resEl.className = 'result ' + (d.ok ? 'ok' : 'ko');
-      $('#r-big').className = 'big ' + (d.ok ? 'ok' : 'ko');
-      $('#r-big').textContent = d.ok ? '✓ Clair récupéré : « '+d.plaintext+' »' : '✗ Reconstruction incomplète';
-      $('#r-sub').textContent = (d.ok ? 'Identique au message original — ' : '') +
-        d.calls + ' appels à l\'oracle (~'+d.per_byte+' / octet) · '+d.elapsed.toFixed(2)+' s · sans jamais la clé.';
-    } else if(d.type === 'error'){
-      es.close(); es = null; go.disabled = false; go.textContent = 'Lancer l\'attaque';
-      resEl.className = 'result ko';
-      $('#r-big').className = 'big ko'; $('#r-big').textContent = 'Erreur';
-      $('#r-sub').textContent = d.msg;
+// --- Atelier : dessine le bloc falsifié C' pour l'octet d en cours ---
+function drawCprow(d, candidate, state){
+  const k=d.k, pad=d.pad, base=d.block*B;
+  $('#at-block').textContent=d.block;
+  $('#at-k').textContent=k+'  (octet '+d.pos+')';
+  $('#at-pad').textContent='0x'+hx(pad);
+  cprowEl.innerHTML='';
+  for(let j=0;j<B;j++){
+    const w=document.createElement('div'); w.className='wc';
+    let hxs='··', tag='';
+    if(j>k){ // octets déjà connus, forcés pour produire le padding
+      const forced = inter[base+j]===null ? null : (inter[base+j]^pad);
+      if(forced!==null){ w.className='wc forced'; hxs=hx(forced); tag='pad'; }
+    } else if(j===k){
+      if(state==='good'){ w.className='wc good'; hxs=hx(candidate); tag='✓'; }
+      else { w.className='wc try'; hxs=hx(candidate); tag='?'; }
     }
-  };
-  es.onerror = () => { if(es){ es.close(); es=null; } go.disabled=false; go.textContent='Lancer l\'attaque'; };
+    w.innerHTML='<div class="wx">'+hxs+'</div><div class="wt">'+tag+'</div>';
+    cprowEl.appendChild(w);
+  }
+}
+function setOracle(state){
+  oracleEl.className='oracle'+(state?(' '+state):'');
+  oracleTxt.textContent = state==='scan' ? 'padding invalide…' : state==='hit' ? 'padding VALIDE' : 'en attente';
+}
+
+// --- joue un octet (animé en mode pas à pas) ---
+async function playByte(d){
+  const step = stepIn.checked;
+  $('#c'+d.pos)?.classList.add('active');
+  if(step && !reduceMotion){
+    atelier.classList.add('show');
+    const target=d.cprime;
+    const dur = 300 + (+speedIn.value)*6;         // durée du balayage
+    const frames = Math.min(26, Math.max(10, target||1));
+    $('#formula').innerHTML='On teste C′[k] = <span class="am">0x00</span> → 0xFF jusqu\'à ce que l\'oracle accepte…';
+    setOracle('scan');
+    for(let f=1; f<=frames; f++){
+      const cand = Math.round(target * f/frames);
+      drawCprow(d, cand, 'try');
+      await sleep(dur/frames);
+    }
+    drawCprow(d, target, 'good');
+    setOracle('hit');
+    $('#formula').innerHTML =
+      'C′[k] = <span class="am">0x'+hx(d.cprime)+'</span> accepté &nbsp;→&nbsp; '+
+      'I[k] = C′[k] ⊕ pad = <b>0x'+hx(d.inter)+'</b> &nbsp;→&nbsp; '+
+      'P[k] = I[k] ⊕ C_préc = <span class="em">0x'+hx(d.plain)+'</span> = «\u00a0'+
+      (d.char==='·'?'·':d.char.replace('&','&amp;').replace('<','&lt;'))+'\u00a0»';
+    await sleep(dur*0.5);
+  } else if(step){
+    atelier.classList.add('show'); drawCprow(d, d.cprime, 'good'); setOracle('hit');
+  }
+  commitByte(d);
+  $('#c'+d.pos)?.classList.remove('active');
+  if(!step) await sleep(Math.min(40, +speedIn.value)); // léger rythme en mode normal
+}
+
+function commitByte(d){
+  done++;
+  inter[d.pos]=d.inter; chars[d.pos]=d.char;
+  const c=$('#c'+d.pos);
+  if(c){ c.classList.add('on','pop'); c.querySelector('.hx').textContent=d.hex; c.querySelector('.ch').textContent=d.char; }
+  $('#s-calls').textContent=d.calls; $('#s-bytes').textContent=done;
+  $('#s-time').innerHTML=d.elapsed.toFixed(2)+'<span style="font-size:16px">s</span>';
+  renderText(); appendLog(d);
+}
+function appendLog(d){
+  if(firstLog){ logEl.innerHTML=''; firstLog=false; }
+  const safe = d.char==='·' ? '·' : d.char.replace('&','&amp;').replace('<','&lt;');
+  const row=document.createElement('div'); row.className='logrow';
+  row.innerHTML =
+    '<span class="pos">bloc '+d.block+' · k='+d.k+' · pad 0x'+hx(d.pad)+'</span>'+
+    '<span>C′[k]=<span class="hex cp">0x'+hx(d.cprime)+'</span></span>'+
+    '<span class="arrow">→</span>'+
+    '<span>I[k]=<span class="hex iv">0x'+hx(d.inter)+'</span></span>'+
+    '<span class="arrow">→</span>'+
+    '<span>P[k]=<span class="hex pl">0x'+hx(d.plain)+'</span> = «\u00a0'+safe+'\u00a0»</span>';
+  logEl.appendChild(row);
+  logEl.scrollTop=logEl.scrollHeight;
+}
+
+// --- file d'événements : réseau et animation découplés ---
+function enqueue(d){ queue.push(d); if(!pumping) pump(); }
+async function pump(){
+  pumping=true;
+  while(queue.length){
+    const d=queue.shift();
+    if(d.type==='setup') handleSetup(d);
+    else if(d.type==='byte') await playByte(d);
+    else if(d.type==='done') handleDone(d);
+    else if(d.type==='error') handleError(d);
+  }
+  pumping=false;
+}
+function handleSetup(d){
+  clairLen=d.clair_len; nblocks=d.nblocks;
+  $('#v-msg').textContent=d.message;
+  $('#v-iv').textContent=d.iv;
+  $('#v-ct').textContent=d.ciphertext.replace(/(..)/g,'$1 ').trim();
+  reset(d.nbytes); renderText();
+  if(stepIn.checked) atelier.classList.add('show');
+}
+function handleDone(d){
+  running=false; closeES();
+  go.disabled=false; go.textContent='Relancer l\'attaque';
+  setOracle('hit');
+  resEl.className='result '+(d.ok?'ok':'ko');
+  $('#r-big').className='big '+(d.ok?'ok':'ko');
+  $('#r-big').textContent = d.ok ? '✓ Clair récupéré : «\u00a0'+d.plaintext+'\u00a0»' : '✗ Reconstruction incomplète';
+  $('#r-sub').textContent = (d.ok?'Identique au message original — ':'')+
+    d.calls+' appels à l\'oracle (~'+d.per_byte+' / octet) · '+d.elapsed.toFixed(2)+' s · sans jamais la clé.';
+}
+function handleError(d){
+  running=false; closeES(); go.disabled=false; go.textContent='Lancer l\'attaque';
+  resEl.className='result ko'; $('#r-big').className='big ko';
+  $('#r-big').textContent='Erreur'; $('#r-sub').textContent=d.msg;
+}
+function closeES(){ if(es){ es.close(); es=null; } }
+
+function start(){
+  if(running) return;
+  running=true; queue=[]; pumping=false;
+  closeES();
+  go.disabled=true; go.textContent='Attaque en cours…';
+  $('#s-calls').textContent='0'; $('#s-bytes').textContent='0';
+  $('#s-time').innerHTML='0.0<span style="font-size:16px">s</span>';
+  $('#v-iv').textContent='—'; $('#v-ct').textContent='—';
+  setOracle(''); atelier.classList.toggle('show', stepIn.checked);
+  const url='/run?message='+encodeURIComponent(msgIn.value)+
+            '&speed='+encodeURIComponent(speedIn.value)+
+            '&steps='+(stepIn.checked?'1':'0');
+  es=new EventSource(url);
+  es.onmessage = e => enqueue(JSON.parse(e.data));
+  es.onerror = () => { closeES(); if(running){ running=false; go.disabled=false; go.textContent='Lancer l\'attaque'; } };
 }
 go.addEventListener('click', start);
 msgIn.addEventListener('keydown', e => { if(e.key==='Enter') start(); });
-// Pré-remplissage depuis l'URL (?message=…&speed=…) + démarrage auto (?auto=1).
+// Pré-remplissage depuis l'URL (?message=…&speed=…&step=1) + démarrage auto (?auto=1).
 (function(){
-  const p = new URLSearchParams(location.search);
-  if(p.get('message')) msgIn.value = p.get('message');
-  if(p.get('speed')!==null){ speedIn.value = p.get('speed'); speedVal.textContent = speedIn.value+' ms/octet'; }
+  const p=new URLSearchParams(location.search);
+  if(p.get('message')) msgIn.value=p.get('message');
+  if(p.get('speed')!==null){ speedIn.value=p.get('speed'); speedVal.textContent=speedIn.value+' ms/octet'; }
+  if(p.get('step')==='1'||p.get('steps')==='1') stepIn.checked=true;
   if(p.get('auto')) window.addEventListener('load', start);
 })();
 </script>
