@@ -30,7 +30,8 @@ Une fois ``I`` connu, le vrai clair s'obtient avec le vrai bloc précédent :
 from src.crypto.padding import TAILLE_BLOC
 
 
-def recover_intermediate(oracle, c_target: bytes, block_size: int = TAILLE_BLOC) -> bytes:
+def recover_intermediate(oracle, c_target: bytes, block_size: int = TAILLE_BLOC,
+                         on_byte=None) -> bytes:
     """Récupère la valeur intermédiaire ``I = D_k(C_target)`` via l'oracle.
 
     ``oracle`` : objet avec ``query(iv, ciphertext) -> bool``.
@@ -64,6 +65,10 @@ def recover_intermediate(oracle, c_target: bytes, block_size: int = TAILLE_BLOC)
         c_prime[k] = trouve
         # P'[k] = pad = I[k] XOR C'[k]  =>  I[k] = C'[k] XOR pad
         I[k] = trouve ^ pad
+        if on_byte is not None:
+            # Rappel optionnel (démo) : octet k de la valeur intermédiaire
+            # tout juste reconstruit. N'altère pas l'attaque.
+            on_byte(k, I[k])
 
     return bytes(I)
 
@@ -104,15 +109,25 @@ def _chercher_octet(oracle, c_prime, c_target, k, pad, block_size):
 
 
 def decrypt_one_block(
-    oracle, c_prev: bytes, c_target: bytes, block_size: int = TAILLE_BLOC
+    oracle, c_prev: bytes, c_target: bytes, block_size: int = TAILLE_BLOC,
+    on_byte=None,
 ) -> bytes:
     """Déchiffre un bloc : ``P = I XOR c_prev`` où ``I = D_k(c_target)``.
 
     ``c_prev`` est le **vrai** bloc précédent (ou l'IV pour le premier bloc).
     La clé n'intervient jamais.
+
+    ``on_byte`` : rappel optionnel ``(position_dans_le_bloc, octet_clair)``
+    appelé à chaque octet reconstruit (pour une démo animée).
     """
     if len(c_prev) != block_size:
         raise ValueError("bloc précédent de taille block_size attendu")
 
-    I = recover_intermediate(oracle, c_target, block_size)
+    cb = None
+    if on_byte is not None:
+        # recover_intermediate fournit I[k] ; on en déduit le clair P[k].
+        def cb(k, i_byte):
+            on_byte(k, i_byte ^ c_prev[k])
+
+    I = recover_intermediate(oracle, c_target, block_size, on_byte=cb)
     return bytes(i ^ c for i, c in zip(I, c_prev))

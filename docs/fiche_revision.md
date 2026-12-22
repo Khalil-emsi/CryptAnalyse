@@ -138,6 +138,9 @@ Un test (`test_cle_jamais_dans_l_attaque`) lit le code source et échoue si le m
 ## 8. Comment lancer (démo)
 
 ```
+# Interface web animee (la plus parlante pour le jury) -> http://127.0.0.1:5001
+python demo/web_app.py
+
 # Démo locale (attaque octet par octet, affichage rich)
 python demo/demo_cli.py --mode local --message "Message secret EMSI"
 

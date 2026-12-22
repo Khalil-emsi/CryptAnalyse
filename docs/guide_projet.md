@@ -232,6 +232,11 @@ est donc **indépendant du transport**.
 ## 6. Faire tourner le projet (la démo)
 
 ```bash
+# INTERFACE WEB (recommandée pour le jury) : ouvre une page dans le navigateur
+# où l'on tape un message et où l'attaque se reconstruit en direct, octet par
+# octet, dans une grille animée. 100 % local (127.0.0.1).
+python demo/web_app.py            # puis ouvrir http://127.0.0.1:5001
+
 # Démo locale (instantanée) : le clair se reconstruit octet par octet
 python demo/demo_cli.py --mode local --message "ATTACK AT DAWN!!"
 
@@ -250,6 +255,12 @@ python demo/benchmark.py
 position par position avec le compteur d'appels à l'oracle, et enfin
 « Identique au secret original : OUI ✅ ». Pour une démo **visible**, préférer
 le mode **http** (le mode local est trop rapide, ~0,08 s).
+
+**Pour la soutenance, le plus parlant est l'interface web** (`python
+demo/web_app.py`) : une page dans le navigateur où le clair se reconstruit dans
+une **grille animée**, avec le compteur d'appels à l'oracle qui grimpe et le
+rappel « Clé : jamais transmise à l'attaque ». La vitesse est réglable par un
+curseur.
 
 ---
 

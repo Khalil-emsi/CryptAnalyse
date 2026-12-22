@@ -27,11 +27,14 @@ def attack(
     ciphertext: bytes,
     block_size: int = TAILLE_BLOC,
     on_block: Optional[Callable[[int, bytes], None]] = None,
+    on_byte: Optional[Callable[[int, int], None]] = None,
 ) -> bytes:
     """Déchiffre entièrement ``ciphertext`` via l'oracle, sans la clé.
 
     ``iv`` : vecteur d'initialisation (bloc précédent du 1er bloc).
     ``on_block`` : rappel optionnel ``(index, clair_du_bloc)`` pour la démo.
+    ``on_byte`` : rappel optionnel ``(position_globale, octet_clair)`` appelé à
+    chaque octet reconstruit — pour une démo animée octet par octet.
 
     Renvoie le clair **dépaddé** (padding PKCS#7 final retiré).
     """
@@ -46,7 +49,12 @@ def attack(
 
     for index, bloc in enumerate(blocs):
         # Le bloc précédent sert de bloc de chaînage (IV pour le premier).
-        clair_bloc = decrypt_one_block(oracle, precedent, bloc, block_size)
+        cb = None
+        if on_byte is not None:
+            # Convertit la position locale au bloc en position globale.
+            def cb(k, octet, _offset=index * block_size):
+                on_byte(_offset + k, octet)
+        clair_bloc = decrypt_one_block(oracle, precedent, bloc, block_size, on_byte=cb)
         clair_padde += clair_bloc
         if on_block is not None:
             on_block(index, clair_bloc)

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attaque de Vaudenay — démo interactive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1726; --ink2:#0b1322; --panel:#162238; --panel2:#101a2e;
+    --emerald:#1FB47A; --emerald-soft:#183a30;
+    --coral:#EC6350; --coral-soft:#3a2220;
+    --ondark:#E8EEF7; --muted:#8A97AB; --hair:rgba(255,255,255,.08);
+    --amber:#F2B86B;
+    --rc:18px; --rcell:12px; --chip:999px;
+    --mono:"Cascadia Code","Consolas",ui-monospace,monospace;
+    --disp:"Space Grotesk",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(1200px 700px at 80% -10%, #16233c 0%, var(--ink) 55%) fixed;
+    color:var(--ondark);
+    font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    min-height:100vh; padding:28px 16px 60px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  .eyebrow{color:var(--emerald);font:700 13px/1 var(--disp);letter-spacing:.02em;
+    display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--emerald);border-radius:2px}
+  h1{font:700 clamp(28px,5vw,44px)/1.03 var(--disp);margin:0 0 8px}
+  h1 .accent{color:var(--emerald)}
+  .lede{color:var(--muted);max-width:60ch;margin:0 0 26px}
+
+  /* ---- panneau générique ---- */
+  .card{background:var(--panel);border:1px solid var(--hair);border-radius:var(--rc);
+    padding:18px 20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr}}
+
+  /* ---- contrôles ---- */
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:22px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font:700 12px/1 var(--disp);color:var(--muted)}
+  input[type=text]{background:var(--ink2);border:1px solid var(--hair);color:var(--ondark);
+    border-radius:12px;padding:12px 14px;font:15px var(--mono);min-width:280px;outline:none}
+  input[type=text]:focus{border-color:var(--emerald)}
+  input[type=range]{accent-color:var(--emerald);width:150px}
+  .speedval{font:700 12px var(--mono);color:var(--muted)}
+  button{background:var(--emerald);color:#04150e;border:0;border-radius:var(--chip);
+    padding:13px 22px;font:700 15px var(--disp);cursor:pointer;transition:transform .08s,filter .2s}
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+
+  /* ---- victime ---- */
+  .kv{display:flex;gap:10px;margin:6px 0;font-size:14px;align-items:baseline}
+  .kv .k{color:var(--muted);min-width:78px;font:700 12px var(--disp)}
+  .kv .v{font-family:var(--mono);word-break:break-all;color:var(--ondark)}
+  .kv .secret{color:var(--coral);font-weight:700;font-family:inherit}
+  .section-title{font:700 15px var(--disp);margin:0 0 10px;color:var(--ondark)}
+
+  /* ---- stats ---- */
+  .stats{display:flex;gap:26px;flex-wrap:wrap;margin:22px 0 10px}
+  .stat .num{font:700 34px var(--disp);color:var(--emerald);line-height:1}
+  .stat .lbl{color:var(--muted);font-size:12.5px;margin-top:4px}
+
+  /* ---- grille d'octets ---- */
+  .gridwrap{margin-top:6px}
+  .bytes{display:grid;grid-template-columns:repeat(16,1fr);gap:8px}
+  @media (max-width:720px){.bytes{grid-template-columns:repeat(8,1fr)}}
+  .cell{background:var(--panel2);border:1px solid var(--hair);border-radius:var(--rcell);
+    padding:9px 2px 7px;text-align:center;transition:background .25s,border-color .25s,transform .25s}
+  .cell .hx{font:700 14px var(--mono);color:var(--muted);letter-spacing:.04em}
+  .cell .ch{font:12px var(--mono);color:#56627a;margin-top:3px;height:14px}
+  .cell.on{background:var(--emerald-soft);border-color:rgba(31,180,122,.5)}
+  .cell.on .hx{color:var(--emerald)}
+  .cell.on .ch{color:var(--ondark)}
+  .cell.pop{animation:pop .4s ease}
+  @keyframes pop{0%{transform:scale(.6);opacity:.2}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.cell.pop{animation:none}}
+
+  .textline{margin-top:16px;font:16px var(--mono);word-break:break-all;color:var(--ondark);min-height:24px}
+  .textline .pad{color:var(--amber)}
+
+  /* ---- bannière résultat ---- */
+  .result{margin-top:18px;border-radius:var(--rc);padding:16px 20px;display:none;align-items:center;gap:14px}
+  .result.ok{display:flex;background:var(--emerald-soft);border:1px solid rgba(31,180,122,.5)}
+  .result.ko{display:flex;background:var(--coral-soft);border:1px solid rgba(236,99,80,.5)}
+  .result .big{font:700 17px var(--disp)}
+  .result .big.ok{color:var(--emerald)} .result .big.ko{color:var(--coral)}
+  .result .sub{color:var(--muted);font-size:13.5px}
+  .hidden{display:none}
+  footer{margin-top:40px;color:var(--muted);font:12px var(--mono)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:12.5px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">démo interactive · cryptanalyse appliquée</div>
+  <h1>Attaque par oracle de padding <span class="accent">— sans la clé</span></h1>
+  <p class="lede">On chiffre un message, puis l'attaque de Vaudenay le reconstruit
+    <strong>octet par octet</strong> en n'obtenant de l'oracle qu'un seul bit par requête.
+    La clé AES n'est <strong>jamais</strong> donnée à l'attaque.</p>
+
+  <div class="controls">
+    <div class="field">
+      <label for="msg">Message à chiffrer puis casser</label>
+      <input id="msg" type="text" value="Message secret EMSI" maxlength="120">
+    </div>
+    <div class="field">
+      <label for="speed">Vitesse <span class="speedval" id="speedval">55 ms/octet</span></label>
+      <input id="speed" type="range" min="0" max="200" value="55" step="5">
+    </div>
+    <button id="go">Lancer l'attaque</button>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="section-title">🔐 Côté victime (secret)</div>
+      <div class="kv"><span class="k">Message</span><span class="v" id="v-msg">—</span></div>
+      <div class="kv"><span class="k">Clé AES</span><span class="secret">secrète — jamais transmise à l'attaque</span></div>
+      <div class="kv"><span class="k">IV</span><span class="v" id="v-iv">—</span></div>
+      <div class="kv"><span class="k">Chiffré</span><span class="v" id="v-ct">—</span></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📊 Progression de l'attaque</div>
+      <div class="stats">
+        <div class="stat"><div class="num" id="s-calls">0</div><div class="lbl">appels à l'oracle</div></div>
+        <div class="stat"><div class="num" id="s-bytes">0</div><div class="lbl">octets récupérés</div></div>
+        <div class="stat"><div class="num" id="s-time">0.0<span style="font-size:16px">s</span></div><div class="lbl">temps écoulé</div></div>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--emerald)"></span>octet récupéré</span>
+        <span><span class="dot" style="background:var(--panel2);border:1px solid var(--hair)"></span>en attente</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card gridwrap" style="margin-top:16px">
+    <div class="section-title">Clair reconstruit (hex en haut, caractère en bas) — se remplit de droite à gauche, bloc par bloc</div>
+    <div class="bytes" id="bytes"></div>
+    <div class="textline" id="textline"></div>
+    <div class="result" id="result">
+      <div>
+        <div class="big" id="r-big"></div>
+        <div class="sub" id="r-sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>100 % local · 127.0.0.1 · EMSI — Honoris United Universities · Walid Benhachimi &amp; Khalil Aaraba</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const bytesEl = $('#bytes'), textEl = $('#textline'), resEl = $('#result');
+const go = $('#go'), msgIn = $('#msg'), speedIn = $('#speed'), speedVal = $('#speedval');
+let es = null, chars = [], padStart = Infinity, clairLen = 0;
+
+speedIn.addEventListener('input', () => { speedVal.textContent = speedIn.value + ' ms/octet'; });
+
+function reset(n){
+  bytesEl.innerHTML = ''; textEl.innerHTML = ''; chars = new Array(n).fill(null);
+  resEl.className = 'result';
+  for(let i=0;i<n;i++){
+    const c = document.createElement('div');
+    c.className = 'cell'; c.id = 'c'+i;
+    c.innerHTML = '<div class="hx">··</div><div class="ch"></div>';
+    bytesEl.appendChild(c);
+  }
+}
+function renderText(){
+  // Affiche le clair connu ; les octets de padding (au-delà de clairLen) en ambre.
+  let out = '';
+  for(let i=0;i<chars.length;i++){
+    if(chars[i]===null){ out += '<span style="color:#44506a">·</span>'; continue; }
+    const safe = chars[i].replace('&','&amp;').replace('<','&lt;');
+    if(clairLen && i>=clairLen) out += '<span class="pad">'+safe+'</span>';
+    else out += safe;
+  }
+  textEl.innerHTML = out;
+}
+
+function start(){
+  if(es){ es.close(); }
+  go.disabled = true; go.textContent = 'Attaque en cours…';
+  $('#s-calls').textContent='0'; $('#s-bytes').textContent='0'; $('#s-time').innerHTML='0.0<span style="font-size:16px">s</span>';
+  $('#v-iv').textContent='—'; $('#v-ct').textContent='—';
+  let done = 0;
+  const url = '/run?speed=' + encodeURIComponent(speedIn.value) + '&message=' + encodeURIComponent(msgIn.value);
+  es = new EventSource(url);
+  es.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if(d.type === 'setup'){
+      clairLen = d.clair_len;
+      $('#v-msg').textContent = d.message;
+      $('#v-iv').textContent = d.iv;
+      $('#v-ct').textContent = d.ciphertext.replace(/(..)/g,'$1 ').trim();
+      reset(d.nbytes);
+      renderText();
+    } else if(d.type === 'byte'){
+      done++;
+      const c = $('#c'+d.pos);
+      if(c){
+        c.classList.add('on','pop');
+        c.querySelector('.hx').textContent = d.hex;
+        c.querySelector('.ch').textContent = d.char;
+      }
+      chars[d.pos] = d.char;
+      $('#s-calls').textContent = d.calls;
+      $('#s-bytes').textContent = done;
+      $('#s-time').innerHTML = d.elapsed.toFixed(2)+'<span style="font-size:16px">s</span>';
+      renderText();
+    } else if(d.type === 'done'){
+      es.close(); es = null;
+      go.disabled = false; go.textContent = 'Relancer l\'attaque';
+      resEl.className = 'result ' + (d.ok ? 'ok' : 'ko');
+      $('#r-big').className = 'big ' + (d.ok ? 'ok' : 'ko');
+      $('#r-big').textContent = d.ok ? '✓ Clair récupéré : « '+d.plaintext+' »' : '✗ Reconstruction incomplète';
+      $('#r-sub').textContent = (d.ok ? 'Identique au message original — ' : '') +
+        d.calls + ' appels à l\'oracle (~'+d.per_byte+' / octet) · '+d.elapsed.toFixed(2)+' s · sans jamais la clé.';
+    } else if(d.type === 'error'){
+      es.close(); es = null; go.disabled = false; go.textContent = 'Lancer l\'attaque';
+      resEl.className = 'result ko';
+      $('#r-big').className = 'big ko'; $('#r-big').textContent = 'Erreur';
+      $('#r-sub').textContent = d.msg;
+    }
+  };
+  es.onerror = () => { if(es){ es.close(); es=null; } go.disabled=false; go.textContent='Lancer l\'attaque'; };
+}
+go.addEventListener('click', start);
+msgIn.addEventListener('keydown', e => { if(e.key==='Enter') start(); });
+// Pré-remplissage depuis l'URL (?message=…&speed=…) + démarrage auto (?auto=1).
+(function(){
+  const p = new URLSearchParams(location.search);
+  if(p.get('message')) msgIn.value = p.get('message');
+  if(p.get('speed')!==null){ speedIn.value = p.get('speed'); speedVal.textContent = speedIn.value+' ms/octet'; }
+  if(p.get('auto')) window.addEventListener('load', start);
+})();
+</script>
+</body>
+</html>
