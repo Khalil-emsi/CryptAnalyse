@@ -118,6 +118,15 @@ def exporter(chemin_md: Path, cover: bool = False) -> Path:
     corps_html = markdown.markdown(
         texte, extensions=["tables", "fenced_code", "toc", "sane_lists"]
     )
+    # Chaque grand titre (## -> <h2>) commence sur une nouvelle page. On insère
+    # un saut de page avant chaque <h2> SAUF le premier, pour ne pas laisser le
+    # bloc-titre seul sur une page quasi vide juste après la page de garde.
+    segs = corps_html.split("<h2")
+    if len(segs) > 2:
+        corps_html = segs[0] + "<h2" + segs[1] + "".join(
+            '<div style="page-break-before: always;"></div><h2' + s
+            for s in segs[2:]
+        )
     garde = _page_de_garde() if cover else ""
     html = (
         f"<html><head><meta charset='utf-8'><style>{CSS}</style></head>"

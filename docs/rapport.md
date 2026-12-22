@@ -5,6 +5,18 @@ EMSI — École Marocaine des Sciences de l'Ingénieur · Honoris United Univers
 
 ---
 
+## Remerciements
+
+Nous tenons à remercier chaleureusement notre encadrant(e) ainsi que l'ensemble
+du corps professoral de l'**EMSI** pour leur accompagnement et leurs conseils
+tout au long de ce projet. Nos remerciements s'adressent également aux
+**membres du jury** qui nous font l'honneur d'évaluer ce travail. Enfin, ce
+projet doit beaucoup aux travaux fondateurs de **Serge Vaudenay** et de la
+communauté cryptographique : ce sont leurs publications qui ont rendu possible
+la compréhension — et la correction — des failles étudiées ici.
+
+---
+
 ## Résumé
 
 Ce projet implémente et démontre, de bout en bout, l'**attaque par oracle de
@@ -32,6 +44,33 @@ constant — et replace l'attaque dans son **contexte historique** (SSL/TLS,
 BEAST, POODLE, Lucky Thirteen). La leçon centrale, encore valable aujourd'hui,
 est que **chiffrer ne suffit pas : il faut aussi authentifier, et dans le bon
 ordre**.
+
+---
+
+## Abstract
+
+This project implements and demonstrates, end to end, the **CBC padding-oracle
+attack** published by **Serge Vaudenay** (EUROCRYPT 2002) against AES-CBC with
+PKCS#7 padding. We show that an adversary who **does not know the secret key**
+can **fully decrypt** a ciphertext while obtaining only **a single bit of
+information per query** — the answer to the question "does the decrypted message
+end with valid padding?".
+
+Our Python implementation includes hand-built AES-CBC and PKCS#7 primitives, a
+padding oracle in two variants (in-memory and exposed over HTTP), the full
+multi-block attack, a byte-by-byte visual demonstration, a suite of **81
+automated tests** and a benchmark. Measurements confirm the theory: the cost is
+about **128 oracle queries per plaintext byte**, linear in the message length
+and fully independent of the key.
+
+Beyond the offensive proof, the report analyses the **countermeasures** —
+authenticated encryption (AEAD), Encrypt-then-MAC, constant-time verification —
+and places the attack in its historical context (SSL/TLS, BEAST, POODLE, Lucky
+Thirteen). The central lesson, still valid today, is that encryption alone is
+not enough: data must also be **authenticated, and in the right order**.
+
+**Keywords:** padding oracle, CBC, PKCS#7, AES, Vaudenay, AEAD, authenticated
+encryption, cryptanalysis.
 
 ---
 

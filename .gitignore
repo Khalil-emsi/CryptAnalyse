@@ -7,6 +7,7 @@ docs/*.pdf
 # livrables PDF versionnés (exceptions à la règle ci-dessus)
 !docs/fiche_revision.pdf
 !docs/guide_projet.pdf
+!docs/rapport.pdf
 .DS_Store
 
 # Artefacts de QA du deck HTML
