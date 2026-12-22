@@ -49,17 +49,26 @@ _ASCII = {
 }
 
 CSS = """
-@page { size: A4; margin: 2cm; }
-body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #1a1a1a; }
-h1 { font-size: 19pt; color: #10243e; border-bottom: 2px solid #10243e; padding-bottom: 4px; }
-h2 { font-size: 14pt; color: #10243e; margin-top: 18px; border-bottom: 1px solid #ccc; }
-h3 { font-size: 12pt; color: #223; }
-code, pre { font-family: Courier, monospace; font-size: 8.5pt; background: #f4f4f4; }
-pre { padding: 8px; border: 1px solid #ddd; }
-table { width: 100%; font-size: 9.5pt; }
-th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; }
+@page { size: A4; margin: 2.3cm 2.2cm; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55;
+       color: #1b1f24; text-align: justify; }
+p { margin: 0 0 10pt 0; }
+h1, h2, h3 { text-align: left; }
+h1 { font-size: 21pt; color: #10243e; border-bottom: 2px solid #10243e;
+     padding-bottom: 6px; margin: 0 0 16pt 0; line-height: 1.2; }
+h2 { font-size: 15.5pt; color: #10243e; margin: 2pt 0 13pt 0; padding-bottom: 5px;
+     border-bottom: 1px solid #cdd6e0; line-height: 1.25; }
+h3 { font-size: 12.5pt; color: #223; margin: 17pt 0 7pt 0; }
+ul, ol { margin: 0 0 10pt 0; }
+li { margin-bottom: 6pt; line-height: 1.5; }
+code, pre { font-family: Courier, monospace; font-size: 8.5pt; background: #f4f6f8; }
+pre { padding: 9px 11px; border: 1px solid #dde3ea; line-height: 1.4; margin: 2pt 0 13pt 0; }
+pre code { background: transparent; }
+table { width: 100%; font-size: 10pt; margin: 2pt 0 13pt 0; }
+th, td { border: 1px solid #c4ccd6; padding: 5px 7px; text-align: left; vertical-align: top; }
 th { background: #10243e; color: #fff; }
-blockquote { border-left: 3px solid #888; margin-left: 0; padding-left: 10px; color: #444; }
+blockquote { border-left: 3px solid #9aa7b4; margin: 0 0 13pt 0; padding: 2pt 0 2pt 12px;
+             color: #3a4350; }
 
 /* Page de garde */
 .cover { text-align: center; }
