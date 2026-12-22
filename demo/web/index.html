@@ -242,7 +242,7 @@ const atelier=$('#atelier'), cprowEl=$('#cprow'), oracleEl=$('#oracle'), oracleT
 const go=$('#go'), msgIn=$('#msg'), speedIn=$('#speed'), speedVal=$('#speedval'), stepIn=$('#step');
 
 let es=null, chars=[], inter=[], clairLen=0, nblocks=0, done=0, firstLog=true;
-let queue=[], pumping=false, running=false;
+let queue=[], pumping=false, running=false, streamDone=false;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hx = v => v.toString(16).padStart(2,'0');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -391,7 +391,7 @@ function closeES(){ if(es){ es.close(); es=null; } }
 
 function start(){
   if(running) return;
-  running=true; queue=[]; pumping=false;
+  running=true; streamDone=false; queue=[]; pumping=false;
   closeES();
   go.disabled=true; go.textContent='Attaque en cours…';
   $('#s-calls').textContent='0'; $('#s-bytes').textContent='0';
@@ -402,8 +402,20 @@ function start(){
             '&speed='+encodeURIComponent(speedIn.value)+
             '&steps='+(stepIn.checked?'1':'0');
   es=new EventSource(url);
-  es.onmessage = e => enqueue(JSON.parse(e.data));
-  es.onerror = () => { closeES(); if(running){ running=false; go.disabled=false; go.textContent='Lancer l\'attaque'; } };
+  es.onmessage = e => {
+    const d = JSON.parse(e.data);
+    // Dès que le flux est terminé, on FERME tout de suite la connexion : sinon
+    // le navigateur, voyant le flux se clore pendant que l'animation (ralentie)
+    // continue, se reconnecte automatiquement et relance une seconde attaque.
+    if(d.type==='done' || d.type==='error'){ streamDone=true; closeES(); }
+    enqueue(d);
+  };
+  es.onerror = () => {
+    closeES();
+    // Fin normale du flux (déjà signalée par 'done') -> on ignore. Sinon, panne
+    // réelle avant la fin : on le signale via la file, sans couper l'animation.
+    if(!streamDone && running){ streamDone=true; enqueue({type:'error', msg:'Connexion interrompue avant la fin.'}); }
+  };
 }
 go.addEventListener('click', start);
 msgIn.addEventListener('keydown', e => { if(e.key==='Enter') start(); });
