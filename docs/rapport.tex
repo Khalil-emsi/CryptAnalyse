@@ -55,6 +55,9 @@
 \titleformat{\subsubsection}
   {\sffamily\normalsize\bfseries\color{inkblue}}{\thesubsubsection}{0.5em}{}
 \titlespacing*{\section}{0pt}{1.6em}{0.7em}
+% Chaque grand titre (\section, y compris les sections non numerotees du
+% debut) commence sur une nouvelle page.
+\newcommand{\sectionbreak}{\clearpage}
 
 % ----------------------------- En-tetes ------------------------------------
 \pagestyle{fancy}
